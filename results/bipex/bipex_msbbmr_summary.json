@@ -1,0 +1,32 @@
+{
+  "af001": {
+    "group": "meta",
+    "n_variants": 6657621,
+    "n_genes_tested": 18035,
+    "n_genes_3d_tested": 17869,
+    "n_v2_cond_ge2": 2,
+    "n_mech_cond_ge2": 1
+  },
+  "perm_null": {
+    "cohort": "BipEx_v2",
+    "n_genes_3d_permuted": 17869,
+    "perm_med_v2_cond": -0.0392,
+    "perm_med_mech_cond": -0.033,
+    "perm_p99_v2_cond": 0.3532,
+    "perm_p99_mech_cond": 0.3286,
+    "perm_max_mech_cond": 1.4853,
+    "perm_n_v2_cond_ge2": 0,
+    "perm_n_mech_cond_ge2": 0,
+    "perm_n_stab_cond_ge2": 0,
+    "perm_n_func_cond_ge2": 0,
+    "perm_n_esm_cond_ge2": 0,
+    "perm_n_rare_cond_ge2": 0,
+    "perm_n_mech_sp_ge2": 0,
+    "perm_fpr_v2_cond_ge2": 0.0,
+    "perm_fpr_mech_cond_ge2": 0.0,
+    "perm_fpr_stab_cond_ge2": 0.0,
+    "perm_fpr_func_cond_ge2": 0.0,
+    "perm_fpr_esm_cond_ge2": 0.0,
+    "perm_fpr_rare_cond_ge2": 0.0
+  }
+}

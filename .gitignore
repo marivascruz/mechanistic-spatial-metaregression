@@ -1,0 +1,20 @@
+# Large binary data & build artifacts
+data/*.h5
+data/*.parquet
+data/*.zip
+results/*/*.tsv.gz
+results/*.parquet
+web/node_modules/
+/web/public/video/
+/web/public/docs/
+/web/public/figures/
+/video/
+manuscript/page_previews/
+manuscript/*.aux
+manuscript/*.log
+manuscript/*.out
+manuscript/*.fls
+manuscript/*.fdb_latexmk
+__pycache__/
+*.pyc
+.DS_Store

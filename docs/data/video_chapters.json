@@ -1,0 +1,54 @@
+{
+  "total_duration_sec": 246.03,
+  "chapters": [
+    {
+      "index": 1,
+      "title": "The Mechanistic Blind Spot",
+      "start_sec": 0.0,
+      "start_mmss": "0:00",
+      "duration_sec": 36.44
+    },
+    {
+      "index": 2,
+      "title": "The Real Human Biophysical Proteome",
+      "start_sec": 36.44,
+      "start_mmss": "0:36",
+      "duration_sec": 40.61
+    },
+    {
+      "index": 3,
+      "title": "Four Mechanistic Channels & Chain-Rule Calibration",
+      "start_sec": 77.05,
+      "start_mmss": "1:17",
+      "duration_sec": 40.95
+    },
+    {
+      "index": 4,
+      "title": "Full-Exome 3D Permutation Calibration & Power Lift",
+      "start_sec": 118.0,
+      "start_mmss": "1:58",
+      "duration_sec": 37.28
+    },
+    {
+      "index": 5,
+      "title": "Standing Height: GoF Receptors vs. Destabilizing Cores",
+      "start_sec": 155.27,
+      "start_mmss": "2:35",
+      "duration_sec": 30.39
+    },
+    {
+      "index": 6,
+      "title": "Disease Discoveries Across Bipolar, Epilepsy & IBD",
+      "start_sec": 185.66,
+      "start_mmss": "3:06",
+      "duration_sec": 29.26
+    },
+    {
+      "index": 7,
+      "title": "Therapeutic Modality Roadmap & Paper2Agent AI",
+      "start_sec": 214.92,
+      "start_mmss": "3:35",
+      "duration_sec": 31.11
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "h5_path": "/Users/bonanza/.gemini/antigravity/scratch/mechanistic-spatial-metaregression/data/human_proteome_rasp_esm1b.h5",
+  "h5_size_mb": 1055.17,
+  "esm1b_proteins": 20335,
+  "esm1b_residues": 11353687,
+  "esm1b_substitutions_approx": 215720053,
+  "esm1b_sample_median": -5.16,
+  "esm1b_sample_p10": -11.984,
+  "esm1b_sample_p90": -1.702,
+  "rasp_proteins": 20504,
+  "rasp_residues": 11339946,
+  "rasp_substitutions_approx": 215458974,
+  "rasp_sample_median_kcal": 0.492,
+  "rasp_sample_p10_kcal": -0.155,
+  "rasp_sample_p90_kcal": 2.555,
+  "shared_canonical_uniprot": 20245,
+  "elapsed_sec": 128.8
+}

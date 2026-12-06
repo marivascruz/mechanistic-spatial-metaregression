@@ -1,0 +1,115 @@
+{
+  "schema": "paper2agent/v1",
+  "site_id": "mechanistic-spatial-metaregression",
+  "server_name": "mechanistic-spatial-metaregression-paper2agent",
+  "version": "1.0.0",
+  "protocol": "MCP (JSON-RPC 2.0 over stdio)",
+  "protocol_version": "2024-11-05",
+  "paper": {
+    "title": "Mechanistic Three-Dimensional Spatial Bayesian Meta-Regression Disentangles Folding Stability, Functional Pockets, and Purifying Selection Across 1.1 Million Exomes",
+    "authors": [
+      "Manuel A. Rivas"
+    ],
+    "affiliation": "Department of Biomedical Data Science, Stanford University",
+    "preprint_id": null,
+    "manuscript_pdf_url": "https://marivascruz.github.io/mechanistic-spatial-metaregression/docs/mechanistic_spatial_metaregression_manuscript.pdf",
+    "portal_url": "https://marivascruz.github.io/mechanistic-spatial-metaregression/",
+    "repository_url": "https://github.com/marivascruz/mechanistic-spatial-metaregression",
+    "package_url": "https://github.com/marivascruz/mechanistic-spatial-metaregression"
+  },
+  "entrypoint": {
+    "language": "python3",
+    "script": "paper2agent/src/mechanistic_spatial_mcp.py",
+    "raw_script_url": "https://raw.githubusercontent.com/marivascruz/mechanistic-spatial-metaregression/main/paper2agent/src/mechanistic_spatial_mcp.py",
+    "zero_dependency_stdlib": true,
+    "claude_mcp_add": "claude mcp add mechanistic-spatial-metaregression-paper2agent --scope user -- python3 /path/to/mechanistic-spatial-metaregression/paper2agent/src/mechanistic_spatial_mcp.py",
+    "one_line_remote_install": "mkdir -p ~/.rivas-paper2agent && curl -fsSL https://raw.githubusercontent.com/marivascruz/mechanistic-spatial-metaregression/main/paper2agent/src/mechanistic_spatial_mcp.py -o ~/.rivas-paper2agent/mechanistic_spatial_mcp.py && claude mcp add mechanistic-spatial-metaregression-paper2agent --scope user -- python3 ~/.rivas-paper2agent/mechanistic_spatial_mcp.py"
+  },
+  "capabilities": {
+    "tools": [
+      {
+        "name": "get_proteome_and_power_summary",
+        "description": "Return proteome-wide RaSP ddG + ESM-1b LLR coverage, biophysical validation, and v2 vs v3 power summary."
+      },
+      {
+        "name": "search_mechanistic_discoveries",
+        "description": "Search mechanistic 3D spatial discoveries across Bipolar, Epilepsy, IBD, and Standing Height."
+      },
+      {
+        "name": "inspect_3d_mechanistic_protein",
+        "description": "Inspect a flagship 3D protein structure with AlphaFold v6 pocket geometry and per-mutation RaSP ddG, ESM-1b LLR, AM, and genetic evidence."
+      },
+      {
+        "name": "compare_v2_vs_v3_mechanistic",
+        "description": "Compare baseline v2 spatial (sBBMR/sBGMR-RE) vs mechanistic v3 (m-sBBMR/m-sBGMR-RE) power and top BF gainers."
+      },
+      {
+        "name": "find_therapeutic_modality_targets",
+        "description": "Filter mechanistically stratified targets by therapeutic modality (Chaperone/Stabilizer vs Direct Inhibitor/Allosteric Modulator)."
+      },
+      {
+        "name": "compute_mechanistic_variant_features",
+        "description": "Compute exact mechanistic channel feature values (x_ddg, g_fold, x_esm, x_func, w_rare, x_multi) for any missense variant."
+      },
+      {
+        "name": "query_permutation_null_calibration",
+        "description": "Return full-exome 3D coordinate-permutation null FPRs and empirical Q-Q quantiles across all 4 cohorts."
+      }
+    ],
+    "resources": [
+      {
+        "uri": "paper://mechanistic-spatial-metaregression/summary",
+        "name": "Proteome Biophysical Validation & Head-to-Head Power Summary",
+        "mimeType": "application/json"
+      },
+      {
+        "uri": "paper://mechanistic-spatial-metaregression/permutation-nulls",
+        "name": "Full-Exome 3D Coordinate-Permutation Null Audits (All 4 Cohorts)",
+        "mimeType": "application/json"
+      },
+      {
+        "uri": "paper://mechanistic-spatial-metaregression/therapeutic-modalities",
+        "name": "Mechanistically Stratified Drug-Modality Roadmap",
+        "mimeType": "application/json"
+      },
+      {
+        "uri": "paper://mechanistic-spatial-metaregression/manuscript-links",
+        "name": "Manuscript PDF, Portal, and Code Links",
+        "mimeType": "application/json"
+      }
+    ],
+    "prompts": [
+      {
+        "name": "triage_gof_vs_lof_targets",
+        "description": "Compare fold-preserving GoF/active-site targets vs folding-destabilizing LoF chaperone targets for a disease."
+      },
+      {
+        "name": "audit_v2_vs_v3_power_lift",
+        "description": "Audit the exact discovery power lift and null calibration of mechanistic v3 (m-sBBMR/m-sBGMR-RE) vs baseline v2."
+      },
+      {
+        "name": "score_missense_mechanism",
+        "description": "Classify a missense mutation into folding-destabilizing LoF vs fold-preserving functional/GoF using RaSP ddG, ESM-1b, AM, and AF."
+      }
+    ]
+  },
+  "sample_prompts": [
+    "Compare fold-preserving GoF/active pockets vs folding-destabilizing LoF cores across Standing Height and Epilepsy.",
+    "List newly rescued genes discovered by mechanistic m-sBBMR/m-sBGMR-RE over baseline v2 spatial models.",
+    "Inspect the 3D pocket and driving mutations (with RaSP ddG and ESM-1b LLR) for FGFR3, PTPN11, SCN1A, or NOD2.",
+    "Classify a missense mutation with RaSP ddG = +0.35 kcal/mol, ESM-1b LLR = -12.4, AM = 0.96, AF = 1e-5."
+  ],
+  "validation": {
+    "status": "PASSED",
+    "verified_at": "2026-12-06T02:52:19Z",
+    "self_test_checks": {
+      "rasp_proteins": 20504,
+      "esm1b_proteins": 20335,
+      "structures_3d": 48,
+      "sample_3d_gene": "bipolar:TRIM38",
+      "gof_func_score": 2.324,
+      "lof_ddg_score": 2.5333
+    },
+    "verified_rpc_calls": 4
+  }
+}
