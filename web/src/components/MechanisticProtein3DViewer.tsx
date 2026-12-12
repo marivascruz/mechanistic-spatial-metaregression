@@ -11,6 +11,8 @@ export interface Pocket3D {
   druggability: number
   lining_res_seq: number[]
   is_top: boolean
+  n_overlap_vars?: number
+  n_active_overlap_vars?: number
 }
 
 export type MechEffectDirection = 'risk' | 'protective' | 'shorter' | 'taller' | 'neutral'
@@ -441,18 +443,104 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
         ]
       }
     }
-    const topPocket = data.pockets.find((p) => p.is_top) || data.pockets[0] || null
+    // Compute populated pockets strictly: NEVER keep or render any cavity with 0 overlapping plotted mutations
+    type PopulatedPocket = {
+      pocket: Pocket3D
+      isTop: boolean
+      overlapVars: Variant3D[]
+      activeOverlapVars: Variant3D[]
+      envCenter: [number, number, number]
+      envRadAng: number
+    }
+    const populatedPockets: PopulatedPocket[] = []
+    for (const pk of data.pockets || []) {
+      const liningSet = new Set<number>(pk.lining_res_seq || [])
+      const overlapVars = data.variants.filter((v) => {
+        if (liningSet.has(v.aa_pos)) return true
+        const dv = Math.hypot(
+          v.coord[0] - pk.center[0],
+          v.coord[1] - pk.center[1],
+          v.coord[2] - pk.center[2]
+        )
+        if (dv <= 10.0) return true
+        if (pk.is_top && v.in_top_pocket) return true
+        return false
+      })
+      if (overlapVars.length === 0) continue
+
+      const activeOverlapVars = overlapVars.filter(
+        (v) => resolveMechDirection(v, isQuantitative) !== 'neutral'
+      )
+      let minX = pk.center[0], maxX = pk.center[0]
+      let minY = pk.center[1], maxY = pk.center[1]
+      let minZ = pk.center[2], maxZ = pk.center[2]
+      for (const v of overlapVars) {
+        if (v.coord[0] < minX) minX = v.coord[0]
+        if (v.coord[0] > maxX) maxX = v.coord[0]
+        if (v.coord[1] < minY) minY = v.coord[1]
+        if (v.coord[1] > maxY) maxY = v.coord[1]
+        if (v.coord[2] < minZ) minZ = v.coord[2]
+        if (v.coord[2] > maxZ) maxZ = v.coord[2]
+      }
+      const envCenter: [number, number, number] = [
+        0.5 * (minX + maxX),
+        0.5 * (minY + maxY),
+        0.5 * (minZ + maxZ),
+      ]
+      let maxVarDist = 0
+      for (const v of overlapVars) {
+        const dv = Math.hypot(
+          v.coord[0] - envCenter[0],
+          v.coord[1] - envCenter[1],
+          v.coord[2] - envCenter[2]
+        )
+        if (dv > maxVarDist) maxVarDist = dv
+      }
+      const baseRadAng = Math.max(
+        5.5,
+        Math.min(13.5, Math.cbrt((3 * Math.max(220, pk.vol_A3)) / (4 * Math.PI)) * 1.18)
+      )
+      const envRadAng = Math.max(baseRadAng, Math.min(20.0, maxVarDist + 2.4))
+      populatedPockets.push({
+        pocket: pk,
+        isTop: Boolean(pk.is_top),
+        overlapVars,
+        activeOverlapVars,
+        envCenter,
+        envRadAng,
+      })
+    }
+
+    const topPopPocket =
+      populatedPockets.find((pp) => pp.isTop && pp.activeOverlapVars.length > 0) ||
+      populatedPockets.find((pp) => pp.isTop) ||
+      [...populatedPockets].sort(
+        (a, b) =>
+          b.activeOverlapVars.length - a.activeOverlapVars.length ||
+          b.overlapVars.length - a.overlapVars.length
+      )[0] ||
+      null
+    const topPocket = topPopPocket ? topPopPocket.pocket : null
     const topLiningSet = new Set<number>(topPocket ? topPocket.lining_res_seq : [])
+    const topOverlapSet = new Set<Variant3D>(topPopPocket ? topPopPocket.overlapVars : [])
     const activeSet = new Set<number>()
     for (const s of [...data.active_sites, ...data.binding_sites]) {
       for (let p = s.start; p <= s.end; p++) activeSet.add(p)
     }
-    const pCenter: [number, number, number] = topPocket ? topPocket.center : [0, 0, 0]
+    const pCenter: [number, number, number] = topPopPocket
+      ? topPopPocket.envCenter
+      : topPocket
+        ? topPocket.center
+        : [0, 0, 0]
 
-    const inPockVars = data.variants.filter((v) => v.in_top_pocket)
+    const inPockVars = data.variants.filter((v) => v.in_top_pocket || topOverlapSet.has(v))
     const oppExtra = data.metrics?.has_opposing_pockets
       ? data.variants.filter(
-          (v) => !v.in_top_pocket && resolveMechDirection(v, isQuantitative) === 'taller' && v.magnitude >= 2.0
+          (v) =>
+            !v.in_top_pocket &&
+            !topOverlapSet.has(v) &&
+            resolveMechDirection(v, isQuantitative) === 'taller' &&
+            v.magnitude >= 2.0
         )
       : []
     const scoreVar = (v: Variant3D) => {
@@ -499,7 +587,18 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
       if (topDrivingVars.length >= 6) break
     }
     const labelSet = new Set(labelVars)
-    return { sm, topPocket, topLiningSet, activeSet, pCenter, labelSet, topDrivingVars }
+    return {
+      sm,
+      topPocket,
+      topPopPocket,
+      populatedPockets,
+      topLiningSet,
+      topOverlapSet,
+      activeSet,
+      pCenter,
+      labelSet,
+      topDrivingVars,
+    }
   }, [data, isQuantitative])
 
   useEffect(() => {
@@ -524,10 +623,19 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
     ctx.fillStyle = bgGrad
     ctx.fillRect(0, 0, cssW, cssH)
 
-    const { sm, topPocket, topLiningSet, activeSet, pCenter, labelSet } = geom
+    const {
+      sm,
+      topPopPocket,
+      populatedPockets,
+      topLiningSet,
+      topOverlapSet,
+      activeSet,
+      pCenter,
+      labelSet,
+    } = geom
     const n = sm.length
-    const centerPt: [number, number, number] = pocketFocus && topPocket ? pCenter : [0, 0, 0]
-    const zoomRadius = 31.0
+    const centerPt: [number, number, number] = pocketFocus && topPopPocket ? pCenter : [0, 0, 0]
+    const zoomRadius = Math.max(31.0, (topPopPocket?.envRadAng || 12.0) + 15.0)
 
     const inView = new Uint8Array(n)
     let maxR = 14
@@ -630,18 +738,23 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
       })
     }
 
-    const pocketsToShow = showAllPockets ? data.pockets : topPocket ? [topPocket] : []
-    for (const pk of pocketsToShow) {
-      const pc = project(pk.center)
-      const radAng = Math.max(5.5, Math.min(13.5, Math.cbrt((3 * Math.max(220, pk.vol_A3)) / (4 * Math.PI)) * 1.18))
-      const radPx = radAng * scale * pc.persp
+    // 2. Translucent geometric pocket cavity + overlapping-mutation envelope (ZERO empty pockets!)
+    const pocketsToShow = showAllPockets
+      ? populatedPockets
+      : topPopPocket
+        ? [topPopPocket]
+        : []
+    for (const pp of pocketsToShow) {
+      const isPrimary = pp === topPopPocket
+      const pc = project(pp.envCenter)
+      const radPx = pp.envRadAng * scale * pc.persp
       items.push({
         z: pc.z - 1.0,
         draw: () => {
           const g = ctx.createRadialGradient(pc.sx - radPx * 0.18, pc.sy - radPx * 0.18, radPx * 0.08, pc.sx, pc.sy, radPx)
-          if (pk.is_top) {
-            g.addColorStop(0, 'rgba(45, 212, 191, 0.36)')
-            g.addColorStop(0.65, 'rgba(20, 184, 166, 0.16)')
+          if (isPrimary) {
+            g.addColorStop(0, 'rgba(45, 212, 191, 0.34)')
+            g.addColorStop(0.65, 'rgba(20, 184, 166, 0.15)')
             g.addColorStop(1, 'rgba(20, 184, 166, 0.0)')
           } else {
             g.addColorStop(0, 'rgba(192, 132, 252, 0.24)')
@@ -652,7 +765,7 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
           ctx.arc(pc.sx, pc.sy, radPx, 0, Math.PI * 2)
           ctx.fillStyle = g
           ctx.fill()
-          if (pk.is_top) {
+          if (isPrimary) {
             ctx.setLineDash([5, 4])
             ctx.strokeStyle = 'rgba(94, 234, 212, 0.65)'
             ctx.lineWidth = 1.4
@@ -679,12 +792,13 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
     let outCount = 0
 
     for (const v of data.variants) {
+      const inTop = Boolean(v.in_top_pocket || topOverlapSet.has(v))
       const d = Math.hypot(v.coord[0] - centerPt[0], v.coord[1] - centerPt[1], v.coord[2] - centerPt[2])
-      if (pocketFocus && d > zoomRadius * 1.15) continue
+      if (pocketFocus && d > zoomRadius * 1.15 && !inTop) continue
       const dir = resolveMechDirection(v, isQuantitative)
       const isNeutral = dir === 'neutral'
       const isHero =
-        v.in_top_pocket ||
+        inTop ||
         (Boolean(data.metrics?.has_opposing_pockets) && dir === 'taller' && v.magnitude >= 2.2)
       if (!isHero) {
         if (outCount >= 40) continue
@@ -758,11 +872,11 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
         const onRight = la.sx >= cssW * 0.5
         const bucket = onRight ? placedRightY : placedLeftY
         let lx = onRight ? Math.min(Math.max(10, cssW - tw - 10), la.sx + 18) : Math.max(10, la.sx - tw - 18)
-        let ly = Math.max(16, Math.min(cssH - 72, la.sy - 10))
+        let ly = Math.max(38, Math.min(cssH - 72, la.sy - 10))
         for (const py of bucket) {
           if (Math.abs(ly - py) < 24) ly = py + (ly >= py ? 25 : -25)
         }
-        ly = Math.max(14, Math.min(cssH - 72, ly))
+        ly = Math.max(36, Math.min(cssH - 72, ly))
         bucket.push(ly)
 
         ctx.beginPath()
@@ -892,16 +1006,20 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
           >
             <Tag className="w-3 h-3" />
           </button>
-          <button
-            onClick={() => setShowAllPockets((s) => !s)}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-medium border transition ${
-              showAllPockets
-                ? 'bg-purple-500/20 text-purple-200 border-purple-500/40'
-                : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'
-            }`}
-          >
-            <Layers className="w-3 h-3" />
-          </button>
+          {geom && geom.populatedPockets.length > 1 && (
+            <button
+              onClick={() => setShowAllPockets((s) => !s)}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-medium border transition ${
+                showAllPockets
+                  ? 'bg-purple-500/20 text-purple-200 border-purple-500/40'
+                  : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'
+              }`}
+              title="Toggle all mutation-populated AlphaFold v6 cavities (empty cavities are never shown)"
+            >
+              <Layers className="w-3 h-3" />
+              {showAllPockets ? geom.populatedPockets.length : ''}
+            </button>
+          )}
           <button
             onClick={() => setAutoSpin((s) => !s)}
             className="p-1.5 rounded-lg bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500"
@@ -930,6 +1048,25 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
       </div>
 
       <div className="relative h-[440px] w-full select-none">
+        {geom && geom.topPopPocket && (
+          <div
+            className="pointer-events-none absolute left-3 top-2.5 z-10 inline-flex items-center gap-1.5 rounded-lg border border-teal-400/40 bg-slate-950/88 px-2.5 py-1 font-mono text-[10.5px] font-bold text-teal-200 backdrop-blur"
+            title={`${geom.topPopPocket.activeOverlapVars.length} active / ${geom.topPopPocket.overlapVars.length} total mutations overlapping top pocket`}
+          >
+            <span className="h-2 w-2 rounded-full bg-teal-400" />
+            <span>
+              {geom.topPopPocket.overlapVars.length}{' '}
+              {geom.topPopPocket.overlapVars.length === 1 ? 'mutation' : 'mutations'} in pocket
+            </span>
+            {!isQuantitative &&
+              geom.topPopPocket.activeOverlapVars.length > 0 &&
+              geom.topPopPocket.activeOverlapVars.length < geom.topPopPocket.overlapVars.length && (
+                <span className="text-[9.5px] font-normal text-slate-300">
+                  ({geom.topPopPocket.activeOverlapVars.length} active)
+                </span>
+              )}
+          </div>
+        )}
         {loading && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#050811]/80 text-sm text-cyan-300 font-mono">
             Loading AlphaFold v6 coordinates + RaSP ΔΔG + ESM-1b LLR...

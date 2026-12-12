@@ -23,9 +23,15 @@ This repository implements **Mechanistic 3D Spatial Bayesian Meta-Regression**, 
 - **Inflammatory Bowel Disease:** `IBD`, `CD`, `UC` (`m-sBBMR` + `IBD` 3D permutation null)
 - **Standing Height (`N = 826,066` WES):** 11.92M coding variants (`m-sBGMR-RE` + full-exome 3D permutation null)
 
+## Decisive Results (Strict $\log_{10}\mathrm{BF} > 3$)
+
+- **231 unique primary gene–trait hits** crossing $\log_{10}\mathrm{BF}_{\text{mech,unified}} > 3$ (`+13` rescued vs non-spatial, `+7` newly rescued vs v2 spatial): Height `177`, Epilepsy `22` (`AF ≤ 0.001`) / `14` (`AF ≤ 0.0001`), IBD `21`, Bipolar `11`.
+- **52 zero-empty-pocket 3D mechanistic spotlights** (`14` Height, `13` Epilepsy, `14` IBD, `11` Bipolar) with canonical multi-fragment AlphaFold offsets (`ASH1L` F9, `FBN1` F6, `KMT2A` F14) and exact observed/Bayesian odds ratios + 3-way direction (`risk`/`protective`/`neutral`).
+- **3D Permutation Calibration at $> 3$:** **`3 / 71,268`** (`4.2 × 10⁻⁵` aggregate FPR: `0/18,035` Bipolar, `0/17,033` IBD, `0/19,009` Height, `3/17,191` Epilepsy).
+
 ## Paper2Agent MCP Server
 
-Connect Claude Code, Claude Desktop, Cursor, Gemini CLI, or Antigravity directly to all results, 48 3D mechanistic structures, and live variant biophysical calculators:
+Connect Claude Code, Claude Desktop, Cursor, Gemini CLI, or Antigravity directly to all `log10 BF > 3` results, 52 zero-empty-pocket 3D mechanistic structures, and live variant biophysical calculators:
 
 ```bash
 mkdir -p ~/.rivas-paper2agent

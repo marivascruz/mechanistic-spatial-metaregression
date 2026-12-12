@@ -32,7 +32,7 @@
       },
       {
         "name": "search_mechanistic_discoveries",
-        "description": "Search mechanistic 3D spatial discoveries across Bipolar, Epilepsy, IBD, and Standing Height."
+        "description": "Search strictly > 3.0 (log10_BF_mech_unified > 3.0) mechanistic 3D spatial discoveries across Bipolar, Epilepsy, IBD, and Standing Height."
       },
       {
         "name": "inspect_3d_mechanistic_protein",
@@ -100,12 +100,12 @@
   ],
   "validation": {
     "status": "PASSED",
-    "verified_at": "2026-12-06T02:52:19Z",
+    "verified_at": "2026-12-12T17:25:39Z",
     "self_test_checks": {
       "rasp_proteins": 20504,
       "esm1b_proteins": 20335,
-      "structures_3d": 48,
-      "sample_3d_gene": "bipolar:TRIM38",
+      "structures_3d": 52,
+      "sample_3d_gene": "height:PTP4A2",
       "gof_func_score": 2.324,
       "lof_ddg_score": 2.5333
     },

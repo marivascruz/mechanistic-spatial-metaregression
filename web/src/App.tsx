@@ -112,6 +112,9 @@ interface PortalData {
     trait: string
     label: string
     n_unique_genes_3d: number
+    n_unique_nonspatial_gt3?: number
+    n_unique_v2_gt3?: number
+    n_unique_mech_gt3?: number
     n_unique_nonspatial_ge2: number
     n_unique_v2_ge2: number
     n_unique_mech_ge2: number
@@ -128,20 +131,27 @@ interface PortalData {
     perm_med_mech_cond: number
     perm_p99_mech_cond: number
     perm_max_mech_cond: number
+    perm_n_v2_cond_gt3?: number
+    perm_n_mech_cond_gt3?: number
+    perm_fpr_mech_cond_gt3?: number
     perm_n_v2_cond_ge2: number
     perm_n_mech_cond_ge2: number
     perm_fpr_mech_cond_ge2: number
-    perm_fpr_stab_cond_ge2: number
-    perm_fpr_func_cond_ge2: number
-    perm_fpr_esm_cond_ge2: number
-    perm_fpr_rare_cond_ge2: number
+    perm_fpr_stab_cond_ge2?: number
+    perm_fpr_func_cond_ge2?: number
+    perm_fpr_esm_cond_ge2?: number
+    perm_fpr_rare_cond_ge2?: number
   }>
   headline_totals: {
+    bf_threshold?: number
     total_gene_trait_hits_nonspatial: number
     total_gene_trait_hits_v2: number
     total_gene_trait_hits_mech: number
     total_rescued_vs_nonspatial: number
     total_newly_rescued_vs_v2: number
+    total_permuted_genes?: number
+    total_perm_mech_cond_gt3_fp?: number
+    agg_perm_mech_cond_gt3_fpr?: number
     n_structures_3d_exported: number
     n_catalog_rows: number
   }
@@ -174,32 +184,32 @@ const FIGURES = [
   {
     id: 'fig2',
     file: './figures/fig2_perm_null_and_power_benchmark.png',
-    title: 'Figure 2 · Full-Exome 3D Coordinate-Permutation Calibration & v2 → v3 Power Lift',
-    caption: 'Per-channel global conditioning [M7, x_c] guarantees calibrated 3D permutation nulls across all four cohorts while lifting discovery power and rescuing missed disease and stature loci.',
+    title: 'Figure 2 · Full-Exome 3D Coordinate-Permutation Calibration & v2 → v3 Benchmark (log₁₀ BF > 3)',
+    caption: 'Per-channel global conditioning [M7, x_c] guarantees 3 / 71,268 (4.2 × 10⁻⁵) 3D permutation FPR at strict log₁₀ BF > 3 across all four cohorts while identifying 231 decisive gene-trait hits (+13 rescued vs flat, +7 newly rescued vs v2).',
   },
   {
     id: 'fig3',
     file: './figures/fig3_gof_vs_lof_mechanistic_atlas.png',
-    title: 'Figure 3 · Continuous Folding-Stability LoF vs. Fold-Preserving Functional/GoF Atlas',
-    caption: 'Unsupervised biophysical disentanglement separating canonical GoF/active-site genes from folding-destabilizing LoF cores across Bipolar, Epilepsy, IBD, and Standing Height.',
+    title: 'Figure 3 · Folding-Stability LoF vs. Fold-Preserving Functional/GoF Atlas (log₁₀ BF > 3)',
+    caption: 'Unsupervised biophysical disentanglement across strict log₁₀ BF > 3 discoveries separating canonical GoF/active-site genes from folding-destabilizing LoF cores across Bipolar, Epilepsy, IBD, and Standing Height.',
   },
   {
     id: 'fig4',
     file: './figures/fig4_case_control_3d_mechanistic_spotlights.png',
-    title: 'Figure 4 · Case–Control 3D Mechanistic Structural Spotlights (Bipolar, Epilepsy, IBD)',
-    caption: 'AlphaFold v6 pocket zooms with explicit driving mutations labeled by case:control allele counts and RaSP ΔΔG.',
+    title: 'Figure 4 · Case–Control 3D Mechanistic Structural Spotlights (log₁₀ BF > 3)',
+    caption: 'AlphaFold v6 mutation-populated pocket zooms (zero empty pockets) labeled with exact observed/posterior odds ratios and RaSP ΔΔG across Bipolar, Epilepsy, and IBD hits exceeding log₁₀ BF > 3.',
   },
   {
     id: 'fig5',
     file: './figures/fig5_standing_height_mechanistic_sbgmr.png',
-    title: 'Figure 5 · Standing Height m-sBGMR-RE (826,066 Exomes): Rescued Loci & GoF vs. LoF',
-    caption: 'Closed-form random-effects 3D mechanistic meta-regression dissecting height-increasing vs. height-decreasing pockets and newly rescued stature genes.',
+    title: 'Figure 5 · Standing Height m-sBGMR-RE (826,066 Exomes, log₁₀ BF > 3): Rescued Loci & GoF vs. LoF',
+    caption: 'Closed-form random-effects 3D mechanistic meta-regression across 177 decisive (> 3) height loci including rescued ASH1L (AlphaFold F9 mapped), PCSK5, KMT2A, UHRF1, NOG, and newly rescued PTP4A2.',
   },
   {
     id: 'fig6',
     file: './figures/fig6_therapeutic_modality_roadmap.png',
-    title: 'Figure 6 · Mechanistic Therapeutic Modality Roadmap (Chaperones vs. Direct Inhibitors)',
-    caption: 'Mapping pocket druggability (D_k) against thermodynamic mechanism contrast to separate pharmacological chaperone/stabilizer targets from direct small-molecule inhibitor/allosteric pockets.',
+    title: 'Figure 6 · Mechanistic Therapeutic Modality Roadmap (log₁₀ BF > 3 Chaperones vs. Inhibitors)',
+    caption: 'Mapping pocket druggability (D_k) against thermodynamic mechanism contrast across strict log₁₀ BF > 3 discoveries to separate pharmacological chaperone/stabilizer targets from direct small-molecule inhibitor/allosteric pockets.',
   },
 ]
 
@@ -281,6 +291,7 @@ export default function App() {
     const q = catQuery.trim().toLowerCase()
     return portal.catalog
       .filter((r) => {
+        if (!(r.log10_BF_mech_unified > 3.0)) return false
         if (catTrait !== 'all' && r.trait !== catTrait) return false
         if (catMech !== 'all' && !r.mechanism_class.toLowerCase().includes(catMech)) return false
         if (catOnlyNewV2 && !r.mech_newly_rescued_vs_v2) return false
@@ -289,8 +300,26 @@ export default function App() {
         return true
       })
       .sort((a, b) => b.log10_BF_mech_unified - a.log10_BF_mech_unified)
-      .slice(0, 80)
+      .slice(0, 120)
   }, [portal, catTrait, catMech, catOnlyNewV2, catOnlyRescNS, catQuery])
+
+  const structByTraitGene = useMemo(() => {
+    const map = new Map<string, StructIndexItem>()
+    if (portal) {
+      for (const st of portal.structures_index) {
+        map.set(`${st.trait}:${st.gene_name}`, st)
+      }
+    }
+    return map
+  }, [portal])
+
+  const jumpTo3D = (trait: string, gene: string) => {
+    const st = structByTraitGene.get(`${trait}:${gene}`)
+    if (!st) return
+    setActiveTrait3D(st.trait)
+    setSelectedStructId(st.id)
+    document.getElementById('viewer3d')?.scrollIntoView({ behavior: 'smooth' })
+  }
 
   // Live variant feature computation
   const calcRes = useMemo(() => {
@@ -338,19 +367,19 @@ export default function App() {
     setTimeout(() => setCopiedMcp(false), 1800)
   }
 
-  // Interactive GoF vs LoF SVG Atlas points
+  // Interactive GoF vs LoF SVG Atlas points (strictly log10 BF > 3.0)
   const atlasPoints = useMemo(() => {
     if (!portal) return []
     const seen = new Set<string>()
     return portal.catalog
-      .filter((r) => r.top_pocket_mean_ddg !== null && (r.log10_BF_mech_unified >= 2.0 || r.log10_BF_mech_total_cond >= 2.0))
+      .filter((r) => r.top_pocket_mean_ddg !== null && r.log10_BF_mech_unified > 3.0)
       .filter((r) => {
         const k = `${r.trait}_${r.gene_name}`
         if (seen.has(k)) return false
         seen.add(k)
         return true
       })
-      .slice(0, 180)
+      .slice(0, 200)
   }, [portal])
 
   return (
@@ -386,7 +415,7 @@ export default function App() {
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
           <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-3.5 py-1 font-mono text-[11px] font-semibold text-cyan-200 mb-5">
             <Atom className="w-3.5 h-3.5" />
-            RESEARCH ARTICLE • 20,245 HUMAN PROTEINS • RaSP ΔΔG + ESM-1b LLR + AF-RARITY + ALPHAFOLD v6
+            STRICT DECISIVE THRESHOLD: log₁₀ BF &gt; 3 (BF &gt; 1,000×) • RaSP ΔΔG + ESM-1b LLR + AF-RARITY + ALPHAFOLD v6
           </div>
           <h1 className="max-w-5xl text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
             Mechanistic 3D Spatial Bayesian Meta-Regression Disentangles{' '}
@@ -407,7 +436,7 @@ export default function App() {
 
           <div className="mt-7 flex flex-wrap gap-3">
             <a href="#viewer3d" className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 hover:brightness-110 transition">
-              <Atom className="w-4 h-4" /> Explore 48 3D Mechanistic Pockets
+              <Atom className="w-4 h-4" /> Explore {portal?.structures_index.length || 52} 3D Mechanistic Pockets (&gt; 3)
             </a>
             <a href="#video" className="inline-flex items-center gap-2 rounded-xl border border-purple-400/45 bg-purple-500/15 px-5 py-2.5 text-sm font-bold text-purple-100 hover:bg-purple-500/25 transition">
               <Film className="w-4 h-4" /> Watch 3Blue1Brown Explainer
@@ -438,7 +467,7 @@ export default function App() {
                 <div className="mt-1 text-[11px] text-slate-400">Fold-preserving GoF/Func vs. ΔΔG ≥ 2 LoF</div>
               </div>
               <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-4">
-                <div className="font-mono text-[10.5px] uppercase tracking-wider text-emerald-400">Total Significant Loci</div>
+                <div className="font-mono text-[10.5px] uppercase tracking-wider text-emerald-400">Decisive Loci (log₁₀ BF &gt; 3)</div>
                 <div className="mt-1 text-2xl font-extrabold text-white">
                   {portal.headline_totals.total_gene_trait_hits_mech}
                   <span className="ml-1.5 text-xs font-mono text-emerald-300">
@@ -450,14 +479,16 @@ export default function App() {
                 </div>
               </div>
               <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-4">
-                <div className="font-mono text-[10.5px] uppercase tracking-wider text-teal-400">3D Perm Null Calibration</div>
+                <div className="font-mono text-[10.5px] uppercase tracking-wider text-teal-400">3D Perm Null (&gt; 3)</div>
                 <div className="mt-1 text-2xl font-extrabold text-white">
-                  {Object.values(portal.perm_nulls).reduce((a, b) => a + b.perm_n_mech_cond_ge2, 0)}
+                  {portal.headline_totals.total_perm_mech_cond_gt3_fp ??
+                    Object.values(portal.perm_nulls).reduce((a, b) => a + (b.perm_n_mech_cond_gt3 ?? b.perm_n_mech_cond_ge2), 0)}
                   <span className="text-sm font-normal text-slate-400">
-                    {' '}/ {Object.values(portal.perm_nulls).reduce((a, b) => a + b.n_genes_3d_permuted, 0).toLocaleString()}
+                    {' '}/ {(portal.headline_totals.total_permuted_genes ??
+                      Object.values(portal.perm_nulls).reduce((a, b) => a + b.n_genes_3d_permuted, 0)).toLocaleString()}
                   </span>
                 </div>
-                <div className="mt-1 text-[11px] text-slate-400">Strict per-channel [M7, x_c] 3D permutation FPR</div>
+                <div className="mt-1 text-[11px] text-slate-400">Strict per-channel [M7, x_c] 3D perm FPR at &gt; 3</div>
               </div>
               <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-4 col-span-2 lg:col-span-1">
                 <div className="font-mono text-[10.5px] uppercase tracking-wider text-orange-400">Orthogonality Proof</div>
@@ -662,19 +693,25 @@ export default function App() {
             </h2>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {(['bipolar', 'epilepsy', 'ibd', 'height'] as const).map((tk) => (
-              <button
-                key={tk}
-                onClick={() => setActiveTrait3D(tk)}
-                className={`rounded-xl px-3.5 py-1.5 text-xs font-bold border transition ${
-                  activeTrait3D === tk
-                    ? TRAIT_META[tk].badge
-                    : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-white'
-                }`}
-              >
-                {TRAIT_META[tk].label}
-              </button>
-            ))}
+            {(['height', 'epilepsy', 'ibd', 'bipolar'] as const).map((tk) => {
+              const cnt = portal?.structures_index.filter((x) => x.trait === tk).length
+              return (
+                <button
+                  key={tk}
+                  onClick={() => setActiveTrait3D(tk)}
+                  className={`rounded-xl px-3.5 py-1.5 text-xs font-bold border transition ${
+                    activeTrait3D === tk
+                      ? TRAIT_META[tk].badge
+                      : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {TRAIT_META[tk].label}
+                  {cnt !== undefined && (
+                    <span className="ml-1.5 rounded bg-black/25 px-1.5 py-0.5 font-mono text-[10px]">{cnt}</span>
+                  )}
+                </button>
+              )
+            })}
           </div>
         </div>
 
@@ -819,9 +856,11 @@ export default function App() {
       {/* Section 4: GoF vs LoF Mechanistic Map + Searchable Discovery Catalog */}
       <section id="atlas" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 border-b border-slate-800/70">
         <div className="mb-6">
-          <div className="font-mono text-xs font-bold uppercase tracking-wider text-orange-400">Exome-Wide Mechanistic Discovery Atlas</div>
+          <div className="font-mono text-xs font-bold uppercase tracking-wider text-orange-400">
+            Exome-Wide Mechanistic Discovery Atlas • Strictly log₁₀ BF &gt; 3
+          </div>
           <h2 className="mt-1 text-2xl sm:text-3xl font-extrabold text-white">
-            Folding-Stability LoF vs. Fold-Preserving GoF Contrast &amp; Head-to-Head Catalog
+            Folding-Stability LoF vs. Fold-Preserving GoF Contrast &amp; Head-to-Head Catalog (&gt; 3)
           </h2>
         </div>
 
@@ -833,30 +872,32 @@ export default function App() {
                 <tr>
                   <th className="px-4 py-3">Cohort / Analysis</th>
                   <th className="px-3 py-3 text-right">3D Genes</th>
-                  <th className="px-3 py-3 text-right">Non-Spatial ≥2</th>
-                  <th className="px-3 py-3 text-right">v2 Spatial ≥2</th>
-                  <th className="px-3 py-3 text-right text-cyan-300">v3 Mech ≥2</th>
+                  <th className="px-3 py-3 text-right">Non-Spatial &gt;3</th>
+                  <th className="px-3 py-3 text-right">v2 Spatial &gt;3</th>
+                  <th className="px-3 py-3 text-right text-cyan-300">v3 Mech &gt;3</th>
                   <th className="px-3 py-3 text-right text-emerald-300">Rescued vs Flat</th>
                   <th className="px-3 py-3 text-right text-purple-300">New vs v2</th>
-                  <th className="px-3 py-3 text-right">Perm Null FPR</th>
+                  <th className="px-3 py-3 text-right">Perm Null FPR (&gt;3)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70 font-mono">
-                {(['bipolar', 'epilepsy_af001', 'epilepsy_af0001', 'ibd', 'height'] as const).map((bk) => {
+                {(['height', 'epilepsy_af001', 'epilepsy_af0001', 'ibd', 'bipolar'] as const).map((bk) => {
                   const b = portal.power_benchmarks[bk]
                   if (!b) return null
                   const pn = portal.perm_nulls[b.trait]
+                  const permFp = pn ? (pn.perm_n_mech_cond_gt3 ?? pn.perm_n_mech_cond_ge2) : 0
+                  const permFpr = pn ? (pn.perm_fpr_mech_cond_gt3 ?? pn.perm_fpr_mech_cond_ge2) : 0
                   return (
                     <tr key={bk} className="hover:bg-slate-900/50">
                       <td className="px-4 py-2.5 font-sans font-semibold text-white">{b.label}</td>
                       <td className="px-3 py-2.5 text-right text-slate-300">{b.n_unique_genes_3d.toLocaleString()}</td>
-                      <td className="px-3 py-2.5 text-right text-slate-400">{b.n_unique_nonspatial_ge2}</td>
-                      <td className="px-3 py-2.5 text-right text-blue-300">{b.n_unique_v2_ge2}</td>
-                      <td className="px-3 py-2.5 text-right font-bold text-cyan-300">{b.n_unique_mech_ge2}</td>
+                      <td className="px-3 py-2.5 text-right text-slate-400">{b.n_unique_nonspatial_gt3 ?? b.n_unique_nonspatial_ge2}</td>
+                      <td className="px-3 py-2.5 text-right text-blue-300">{b.n_unique_v2_gt3 ?? b.n_unique_v2_ge2}</td>
+                      <td className="px-3 py-2.5 text-right font-bold text-cyan-300">{b.n_unique_mech_gt3 ?? b.n_unique_mech_ge2}</td>
                       <td className="px-3 py-2.5 text-right font-bold text-emerald-300">+{b.n_unique_rescued_mech_vs_ns}</td>
                       <td className="px-3 py-2.5 text-right font-bold text-purple-300">+{b.n_unique_newly_rescued_vs_v2}</td>
                       <td className="px-3 py-2.5 text-right text-teal-300">
-                        {pn ? `${pn.perm_n_mech_cond_ge2}/${pn.n_genes_3d_permuted.toLocaleString()} (${pn.perm_fpr_mech_cond_ge2.toFixed(4)})` : '—'}
+                        {pn ? `${permFp}/${pn.n_genes_3d_permuted.toLocaleString()} (${permFpr.toFixed(5)})` : '—'}
                       </td>
                     </tr>
                   )
@@ -972,10 +1013,13 @@ export default function App() {
                 <th className="px-3 py-2.5 text-right">Mean ΔΔG</th>
                 <th className="px-3 py-2.5">Mechanism Class</th>
                 <th className="px-3 py-2.5">Therapeutic Modality</th>
+                <th className="px-3 py-2.5 text-right">3D</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {filteredCatalog.map((r, i) => (
+              {filteredCatalog.map((r, i) => {
+                const has3D = structByTraitGene.has(`${r.trait}:${r.gene_name}`)
+                return (
                 <tr key={`${r.trait}-${r.group}-${r.gene_name}-${i}`} className="hover:bg-slate-900/50">
                   <td className="px-3.5 py-2 font-mono font-bold text-white">
                     {r.gene_name}
@@ -997,8 +1041,21 @@ export default function App() {
                   </td>
                   <td className="px-3 py-2 text-[11px] text-slate-200">{r.mechanism_class}</td>
                   <td className="px-3 py-2 text-[11px] text-teal-200">{r.therapeutic_modality}</td>
+                  <td className="px-3 py-2 text-right">
+                    {has3D ? (
+                      <button
+                        onClick={() => jumpTo3D(r.trait, r.gene_name)}
+                        className="rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-200 hover:bg-cyan-500/30 transition"
+                      >
+                        3D View
+                      </button>
+                    ) : (
+                      <span className="font-mono text-[10px] text-slate-600">—</span>
+                    )}
+                  </td>
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>

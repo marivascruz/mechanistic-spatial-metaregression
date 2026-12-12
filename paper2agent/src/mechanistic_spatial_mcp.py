@@ -104,7 +104,7 @@ def search_mechanistic_discoveries(
     min_lovo: Optional[float] = None,
     limit: int = 25,
 ) -> Dict[str, Any]:
-    """Search mechanistic 3D spatial discoveries across Bipolar, Epilepsy, IBD, and Standing Height.
+    """Search strictly > 3.0 (log10_BF_mech_unified > 3.0) mechanistic 3D spatial discoveries across Bipolar, Epilepsy, IBD, and Standing Height.
 
     Args:
         trait: 'all', 'bipolar', 'epilepsy', 'ibd', or 'height'.
@@ -634,7 +634,8 @@ def _run_self_test() -> Dict[str, Any]:
     s = get_proteome_and_power_summary("all")
     assert s["proteome_index"]["rasp_proteins"] >= 20000
     assert s["proteome_index"]["esm1b_proteins"] >= 20000
-    assert s["headline_totals"]["n_structures_3d_exported"] >= 40
+    assert s["headline_totals"]["n_structures_3d_exported"] >= 45
+    assert s["headline_totals"]["bf_threshold"] == 3.0
     comp = compare_v2_vs_v3_mechanistic("all", limit=10)
     assert len(comp["top_bf_gainers_over_v2"]) >= 5
     f_gof = compute_mechanistic_variant_features(ddg_rasp=0.25, esm1b_llr=-12.8, am_pathogenicity=0.96, af=1e-5)
