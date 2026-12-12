@@ -13,6 +13,8 @@ export interface Pocket3D {
   is_top: boolean
 }
 
+export type MechEffectDirection = 'risk' | 'protective' | 'shorter' | 'taller' | 'neutral'
+
 export interface Variant3D {
   aa_change: string
   aa_pos: number
@@ -21,16 +23,33 @@ export interface Variant3D {
   ddg: number | null
   esm1b: number | null
   af: number | null
-  direction: number // +1 risk/tall, -1 protective/short
-  magnitude: number // |Z|
+  direction: number | MechEffectDirection // +1 risk/tall, -1 protective/short, 0 neutral
+  magnitude: number
   label: string
   in_top_pocket: boolean
-  y?: number
-  c?: number
-  beta?: number
-  se?: number
-  z?: number
-  ac?: number
+  y?: number | null
+  c?: number | null
+  cases?: number | null
+  ctrls?: number | null
+  an_case?: number | null
+  an_ctrl?: number | null
+  af_case?: number | null
+  af_ctrl?: number | null
+  odds_ratio?: number | null
+  odds_ratio_obs?: number | null
+  odds_ratio_bayes?: number | null
+  prob_risk?: number | null
+  prob_protect?: number | null
+  log10_bf_var?: number | null
+  beta?: number | null
+  beta_sd?: number | null
+  beta_cm?: number | null
+  n_carriers?: number | null
+  effect_direction?: MechEffectDirection
+  effect_text?: string | null
+  se?: number | null
+  z?: number | null
+  ac?: number | null
 }
 
 export interface Structure3DData {
@@ -126,6 +145,212 @@ function drawStar(
   ctx.stroke()
 }
 
+function isFiniteNum(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v)
+}
+
+function formatAfPct(af: number): string {
+  const pct = af * 100
+  if (pct <= 0) return '0%'
+  if (pct >= 0.1) return `${pct.toFixed(2)}%`
+  if (pct >= 0.01) return `${pct.toFixed(3)}%`
+  if (pct >= 0.001) return `${pct.toFixed(4)}%`
+  return `${pct.toExponential(1)}%`
+}
+
+function formatOddsRatio(orVal: number): string {
+  if (orVal >= 100) return 'OR >99×'
+  if (orVal < 1.0) return `OR ${orVal.toFixed(2)}×`
+  return `OR ${orVal.toFixed(1)}×`
+}
+
+function resolveMechOrInfo(v: Variant3D) {
+  const cases = isFiniteNum(v.cases) ? v.cases : isFiniteNum(v.y) ? v.y : null
+  const ctrls = isFiniteNum(v.ctrls) ? v.ctrls : isFiniteNum(v.c) ? v.c : null
+  const isCaseOnly = cases !== null && ctrls !== null && cases >= 1 && ctrls === 0
+  const isCtrlOnly = cases !== null && ctrls !== null && cases === 0 && ctrls >= 1
+  const orObs = isFiniteNum(v.odds_ratio_obs) ? v.odds_ratio_obs : null
+  const orBayes = isFiniteNum(v.odds_ratio_bayes) ? v.odds_ratio_bayes : null
+  const bothNonZero = cases !== null && ctrls !== null && cases >= 1 && ctrls >= 1
+  const orPrimary = bothNonZero
+    ? orObs ?? (isFiniteNum(v.odds_ratio) ? v.odds_ratio : orBayes)
+    : isFiniteNum(v.odds_ratio)
+      ? v.odds_ratio
+      : orBayes ?? orObs
+  return { cases, ctrls, isCaseOnly, isCtrlOnly, orPrimary, orObs, orBayes }
+}
+
+function resolveMechDirection(v: Variant3D, isQuantitative: boolean): MechEffectDirection {
+  if (!isQuantitative) {
+    const afCase: number | null = isFiniteNum(v.af_case) ? v.af_case : null
+    const afCtrl: number | null = isFiniteNum(v.af_ctrl) ? v.af_ctrl : null
+    if (v.effect_direction === 'neutral' || v.direction === 0 || v.direction === 'neutral') {
+      return 'neutral'
+    }
+    if (v.effect_direction === 'risk' || v.direction === 'risk' || v.direction === 1) {
+      if (afCase !== null && afCtrl !== null && afCase <= afCtrl) return 'neutral'
+      return 'risk'
+    }
+    if (v.effect_direction === 'protective' || v.direction === 'protective' || v.direction === -1) {
+      if (afCase !== null && afCtrl !== null && afCase >= afCtrl) return 'neutral'
+      return 'protective'
+    }
+    if (afCase !== null && afCtrl !== null && afCase !== afCtrl) {
+      return afCase > afCtrl ? 'risk' : 'protective'
+    }
+    const { orPrimary } = resolveMechOrInfo(v)
+    if (orPrimary !== null && orPrimary !== 1.0) {
+      return orPrimary > 1.0 ? 'risk' : 'protective'
+    }
+    return 'neutral'
+  }
+  if (v.effect_direction === 'neutral' || v.direction === 0 || v.direction === 'neutral') {
+    return 'neutral'
+  }
+  const b = isFiniteNum(v.beta_cm)
+    ? v.beta_cm
+    : isFiniteNum(v.beta_sd)
+      ? v.beta_sd
+      : isFiniteNum(v.beta)
+        ? v.beta
+        : null
+  if (b !== null) return b < 0 ? 'shorter' : b > 0 ? 'taller' : 'neutral'
+  if (v.effect_direction) return v.effect_direction
+  if (typeof v.direction === 'string') return v.direction
+  if (isFiniteNum(v.direction)) return v.direction < 0 ? 'shorter' : v.direction > 0 ? 'taller' : 'neutral'
+  return 'neutral'
+}
+
+function mechDirLabel(dir: MechEffectDirection): string {
+  switch (dir) {
+    case 'risk':
+      return '↑ Risk'
+    case 'protective':
+      return '↓ Protect'
+    case 'taller':
+      return '↑ Taller'
+    case 'shorter':
+      return '↓ Shorter'
+    default:
+      return 'Neutral'
+  }
+}
+
+function mechDirBadgeClass(dir: MechEffectDirection): string {
+  switch (dir) {
+    case 'risk':
+    case 'shorter':
+      return 'bg-rose-500/20 text-rose-300'
+    case 'protective':
+      return 'bg-sky-500/20 text-sky-300'
+    case 'taller':
+      return 'bg-emerald-500/20 text-emerald-300'
+    default:
+      return 'bg-slate-700/70 text-slate-300'
+  }
+}
+
+function formatMechClinical(
+  v: Variant3D,
+  isQuantitative: boolean
+): { primary: string; detail: string | null; bayesDetail: string | null } {
+  if (isQuantitative) {
+    const sd = isFiniteNum(v.beta_sd) ? v.beta_sd : isFiniteNum(v.beta) ? v.beta : null
+    const cm = isFiniteNum(v.beta_cm) ? v.beta_cm : sd !== null ? sd * 6.5 : null
+    const primary =
+      sd !== null && cm !== null
+        ? `${cm >= 0 ? '+' : '−'}${Math.abs(cm).toFixed(1)} cm (${sd >= 0 ? '+' : '−'}${Math.abs(sd).toFixed(2)} SD)`
+        : cm !== null
+          ? `${cm >= 0 ? '+' : '−'}${Math.abs(cm).toFixed(1)} cm`
+          : sd !== null
+            ? `${sd >= 0 ? '+' : '−'}${Math.abs(sd).toFixed(2)} SD`
+            : v.effect_text || v.label
+    const detail = isFiniteNum(v.n_carriers)
+      ? v.n_carriers === 1
+        ? '1 carrier'
+        : `${v.n_carriers} carriers`
+      : null
+    return { primary, detail, bayesDetail: null }
+  }
+
+  const dir = resolveMechDirection(v, false)
+  const { cases, ctrls, isCaseOnly, isCtrlOnly, orPrimary, orBayes } = resolveMechOrInfo(v)
+  const counts = cases !== null && ctrls !== null ? `${cases}:${ctrls}` : null
+  const afText =
+    isFiniteNum(v.af_case) && isFiniteNum(v.af_ctrl)
+      ? `Case ${formatAfPct(v.af_case)} vs Ctrl ${formatAfPct(v.af_ctrl)}`
+      : null
+
+  if (isCaseOnly) {
+    const primary =
+      orPrimary !== null
+        ? `Case-only ${cases}:0 · Post. ${formatOddsRatio(orPrimary)}`
+        : `Case-only ${cases}:0`
+    return { primary, detail: afText, bayesDetail: null }
+  }
+  if (isCtrlOnly) {
+    const primary =
+      dir === 'neutral'
+        ? orPrimary !== null
+          ? `Neutral (0:${ctrls} ctrl-only · Post. ${formatOddsRatio(orPrimary)})`
+          : `Neutral (0:${ctrls} ctrl-only)`
+        : orPrimary !== null
+          ? `Ctrl-only 0:${ctrls} · Post. ${formatOddsRatio(orPrimary)}`
+          : `Ctrl-only 0:${ctrls}`
+    return { primary, detail: afText, bayesDetail: null }
+  }
+  const primary =
+    dir === 'neutral'
+      ? orPrimary !== null
+        ? `Neutral (${formatOddsRatio(orPrimary)})`
+        : 'Neutral'
+      : orPrimary !== null
+        ? formatOddsRatio(orPrimary)
+        : v.effect_text || (counts ? `${counts} case:ctrl` : v.label)
+  const detail =
+    afText && counts ? `${afText} (${counts})` : afText || (counts ? `Cases:Ctrls ${counts}` : null)
+  const bayesDetail = orBayes !== null ? `Bayes Post. ${formatOddsRatio(orBayes)}` : null
+  return { primary, detail, bayesDetail }
+}
+
+function formatMechPillText(v: Variant3D, isQuantitative: boolean): string {
+  const dir = resolveMechDirection(v, isQuantitative)
+  const ddgTag = v.ddg !== null ? ` · ΔΔG ${v.ddg >= 0 ? '+' : ''}${v.ddg.toFixed(1)}` : ''
+  if (isQuantitative) {
+    const sd = isFiniteNum(v.beta_sd) ? v.beta_sd : isFiniteNum(v.beta) ? v.beta : null
+    const cm = isFiniteNum(v.beta_cm) ? v.beta_cm : sd !== null ? sd * 6.5 : null
+    if (cm !== null) {
+      const arrow = cm < 0 ? '↓' : cm > 0 ? '↑' : ''
+      return `${v.aa_change} · ${cm >= 0 ? '+' : '−'}${Math.abs(cm).toFixed(1)} cm${arrow ? ` ${arrow}` : ''}${ddgTag}`
+    }
+    return `${v.aa_change}${ddgTag}`
+  }
+  const { cases, ctrls, isCaseOnly, isCtrlOnly, orPrimary } = resolveMechOrInfo(v)
+  if (dir === 'neutral') {
+    if (isCtrlOnly && orPrimary !== null) return `${v.aa_change} · Neutral (0:${ctrls})`
+    return orPrimary !== null ? `${v.aa_change} · Neutral (${formatOddsRatio(orPrimary)})` : `${v.aa_change} · Neutral`
+  }
+  const arrow = dir === 'risk' ? '↑' : dir === 'protective' ? '↓' : ''
+  if (isCaseOnly) {
+    return orPrimary !== null
+      ? `${v.aa_change} · Case-only ${cases}:0 · Post. ${formatOddsRatio(orPrimary)}${arrow ? ` ${arrow}` : ''}`
+      : `${v.aa_change} · Case-only ${cases}:0${arrow ? ` ${arrow}` : ''}`
+  }
+  if (isCtrlOnly) {
+    return orPrimary !== null
+      ? `${v.aa_change} · Ctrl-only 0:${ctrls} · Post. ${formatOddsRatio(orPrimary)}${arrow ? ` ${arrow}` : ''}`
+      : `${v.aa_change} · Ctrl-only 0:${ctrls}${arrow ? ` ${arrow}` : ''}`
+  }
+  if (orPrimary !== null) {
+    const cntSuffix = cases !== null && ctrls !== null ? ` (${cases}:${ctrls})` : ''
+    return `${v.aa_change} · ${formatOddsRatio(orPrimary)}${arrow ? ` ${arrow}` : ''}${cntSuffix}${ddgTag}`
+  }
+  if (cases !== null && ctrls !== null) {
+    return `${v.aa_change} · ${cases}:${ctrls}${ddgTag}`
+  }
+  return `${v.aa_change}${ddgTag}`
+}
+
 function getVariantColors(v: Variant3D, mode: ColorMode, isQuantitative: boolean): { core: string; glow: string } {
   if (mode === 'ddg') {
     const d = v.ddg
@@ -146,13 +371,16 @@ function getVariantColors(v: Variant3D, mode: ColorMode, isQuantitative: boolean
     if (d >= 2.0) return { core: '#f97316', glow: 'rgba(249,115,22,0.45)' } // folding-destabilizing LoF
     return { core: '#38bdf8', glow: 'rgba(56,189,248,0.35)' }
   }
-  const isPos = v.direction >= 0
+  const dir = resolveMechDirection(v, isQuantitative)
+  if (dir === 'neutral') {
+    return { core: '#64748b', glow: 'rgba(100, 116, 139, 0.20)' }
+  }
   if (isQuantitative) {
-    return isPos
+    return dir === 'taller'
       ? { core: '#10b981', glow: 'rgba(16, 185, 129, 0.42)' }
       : { core: '#f43f5e', glow: 'rgba(244, 63, 94, 0.42)' }
   }
-  return isPos
+  return dir === 'risk'
     ? { core: '#f43f5e', glow: 'rgba(244, 63, 94, 0.44)' }
     : { core: '#38bdf8', glow: 'rgba(56, 189, 248, 0.44)' }
 }
@@ -223,14 +451,17 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
 
     const inPockVars = data.variants.filter((v) => v.in_top_pocket)
     const oppExtra = data.metrics?.has_opposing_pockets
-      ? data.variants.filter((v) => !v.in_top_pocket && v.direction > 0 && v.magnitude >= 2.0)
+      ? data.variants.filter(
+          (v) => !v.in_top_pocket && resolveMechDirection(v, isQuantitative) === 'taller' && v.magnitude >= 2.0
+        )
       : []
     const scoreVar = (v: Variant3D) => {
       const esmBonus = v.esm1b !== null && v.esm1b < -8 ? 1.5 : 0
       const ddgBonus = v.ddg !== null && v.ddg >= 2.0 ? 1.0 : 0
-      if (isQuantitative) return v.magnitude + (v.am >= 0.45 ? 1.5 : 0) + esmBonus
-      const yc = (v.y ?? 0) + (v.c ?? 0)
-      return (v.am >= 0.45 ? 8 : 0) + v.magnitude + Math.min(4, yc * 0.4) + esmBonus + ddgBonus
+      const activeBonus = resolveMechDirection(v, isQuantitative) !== 'neutral' ? 20 : 0
+      if (isQuantitative) return activeBonus + v.magnitude + (v.am >= 0.45 ? 1.5 : 0) + esmBonus
+      const yc = (v.cases ?? v.y ?? 0) + (v.ctrls ?? v.c ?? 0)
+      return activeBonus + (v.am >= 0.45 ? 8 : 0) + v.magnitude + Math.min(4, yc * 0.4) + esmBonus + ddgBonus
     }
     const labelVars: Variant3D[] = []
     const seen = new Set<string>()
@@ -244,12 +475,18 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
       }
     }
     if (data.metrics?.has_opposing_pockets && isQuantitative) {
-      const negs = [...inPockVars, ...oppExtra].filter((v) => v.direction < 0).sort((a, b) => scoreVar(b) - scoreVar(a))
-      const poss = [...inPockVars, ...oppExtra].filter((v) => v.direction > 0).sort((a, b) => scoreVar(b) - scoreVar(a))
+      const negs = [...inPockVars, ...oppExtra]
+        .filter((v) => resolveMechDirection(v, true) === 'shorter')
+        .sort((a, b) => scoreVar(b) - scoreVar(a))
+      const poss = [...inPockVars, ...oppExtra]
+        .filter((v) => resolveMechDirection(v, true) === 'taller')
+        .sort((a, b) => scoreVar(b) - scoreVar(a))
       addUnique(negs, 2)
       addUnique(poss, 4)
     } else {
-      const sorted = [...inPockVars].sort((a, b) => scoreVar(b) - scoreVar(a))
+      const activeInPock = inPockVars.filter((v) => resolveMechDirection(v, isQuantitative) !== 'neutral')
+      const pool = activeInPock.length > 0 ? activeInPock : inPockVars
+      const sorted = [...pool].sort((a, b) => scoreVar(b) - scoreVar(a))
       addUnique(sorted, 4)
     }
     const topDrivingVars: Variant3D[] = [...labelVars]
@@ -444,7 +681,11 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
     for (const v of data.variants) {
       const d = Math.hypot(v.coord[0] - centerPt[0], v.coord[1] - centerPt[1], v.coord[2] - centerPt[2])
       if (pocketFocus && d > zoomRadius * 1.15) continue
-      const isHero = v.in_top_pocket || (Boolean(data.metrics?.has_opposing_pockets) && v.direction > 0 && v.magnitude >= 2.2)
+      const dir = resolveMechDirection(v, isQuantitative)
+      const isNeutral = dir === 'neutral'
+      const isHero =
+        v.in_top_pocket ||
+        (Boolean(data.metrics?.has_opposing_pockets) && dir === 'taller' && v.magnitude >= 2.2)
       if (!isHero) {
         if (outCount >= 40) continue
         outCount++
@@ -452,7 +693,9 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
 
       const pv = project(v.coord)
       const rPx = isHero
-        ? Math.min(11.5, 6.2 + Math.min(4.0, v.magnitude * 0.55)) * pv.persp
+        ? isNeutral && colorMode === 'genetic'
+          ? 4.0 * pv.persp
+          : Math.min(11.5, 6.2 + Math.min(4.0, v.magnitude * 0.55)) * pv.persp
         : 3.4 * pv.persp
       nextProjVars.push({ v, sx: pv.sx, sy: pv.sy, r: Math.max(6, rPx) })
 
@@ -463,9 +706,9 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
       }
 
       items.push({
-        z: pv.z + (isHero ? 1.6 : 0.4),
+        z: pv.z + (isHero ? (isNeutral && colorMode === 'genetic' ? 0.9 : 1.6) : 0.4),
         draw: () => {
-          if (isHero) {
+          if (isHero && !(isNeutral && colorMode === 'genetic')) {
             ctx.beginPath()
             ctx.arc(pv.sx, pv.sy, rPx * 1.75, 0, Math.PI * 2)
             ctx.fillStyle = glowCol
@@ -483,6 +726,14 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
             ctx.arc(pv.sx - rPx * 0.30, pv.sy - rPx * 0.30, Math.max(1.4, rPx * 0.26), 0, Math.PI * 2)
             ctx.fillStyle = 'rgba(255,255,255,0.75)'
             ctx.fill()
+          } else if (isHero) {
+            ctx.beginPath()
+            ctx.arc(pv.sx, pv.sy, rPx, 0, Math.PI * 2)
+            ctx.fillStyle = 'rgba(100, 116, 139, 0.58)'
+            ctx.fill()
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)'
+            ctx.lineWidth = 0.8
+            ctx.stroke()
           } else {
             ctx.beginPath()
             ctx.arc(pv.sx, pv.sy, rPx, 0, Math.PI * 2)
@@ -501,20 +752,12 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
       const placedRightY: number[] = []
       ctx.font = '700 10.5px "JetBrains Mono", ui-monospace, monospace'
       for (const la of labelAnchors) {
-        const ddgTag = la.v.ddg !== null ? ` · ΔΔG ${la.v.ddg >= 0 ? '+' : ''}${la.v.ddg.toFixed(1)}` : ''
-        let shortTxt = la.v.aa_change
-        if (isQuantitative && la.v.beta !== undefined) {
-          const zSigned = (la.v.direction >= 0 ? '+' : '−') + la.v.magnitude.toFixed(1)
-          const bSigned = (la.v.beta >= 0 ? '+' : '−') + Math.abs(la.v.beta).toFixed(2)
-          shortTxt = `${la.v.aa_change} · β=${bSigned} (Z=${zSigned})${ddgTag}`
-        } else if (la.v.y !== undefined && la.v.c !== undefined) {
-          shortTxt = `${la.v.aa_change} · ${la.v.y}:${la.v.c}${ddgTag}`
-        }
-        const tw = ctx.measureText(shortTxt).width + 12
+        const shortTxt = formatMechPillText(la.v, isQuantitative)
+        const tw = Math.min(ctx.measureText(shortTxt).width + 12, Math.max(100, cssW - 20))
         const th = 20
         const onRight = la.sx >= cssW * 0.5
         const bucket = onRight ? placedRightY : placedLeftY
-        let lx = onRight ? Math.min(cssW - tw - 10, la.sx + 18) : Math.max(10, la.sx - tw - 18)
+        let lx = onRight ? Math.min(Math.max(10, cssW - tw - 10), la.sx + 18) : Math.max(10, la.sx - tw - 18)
         let ly = Math.max(16, Math.min(cssH - 72, la.sy - 10))
         for (const py of bucket) {
           if (Math.abs(ly - py) < 24) ly = py + (ly >= py ? 25 : -25)
@@ -705,37 +948,50 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
           }}
         />
 
-        {hoveredVar && (
-          <div
-            className="pointer-events-none absolute z-20 rounded-xl border border-cyan-400/50 bg-slate-950/95 px-3 py-2 text-xs shadow-xl backdrop-blur"
-            style={{
-              left: Math.min(hoveredVar.x + 14, 340),
-              top: Math.max(10, hoveredVar.y - 48),
-            }}
-          >
-            <div className="font-mono font-bold text-white flex items-center gap-1.5">
-              <span>p.{hoveredVar.v.aa_change}</span>
-              {hoveredVar.v.in_top_pocket && (
-                <span className="rounded bg-teal-500/20 px-1.5 py-0.5 text-[9.5px] text-teal-300">
-                  TOP POCKET
+        {hoveredVar && (() => {
+          const hDir = resolveMechDirection(hoveredVar.v, isQuantitative)
+          const hClin = formatMechClinical(hoveredVar.v, isQuantitative)
+          return (
+            <div
+              className="pointer-events-none absolute z-20 max-w-xs rounded-xl border border-cyan-400/50 bg-slate-950/95 px-3 py-2 text-xs shadow-xl backdrop-blur"
+              style={{
+                left: Math.min(hoveredVar.x + 14, 300),
+                top: Math.max(10, hoveredVar.y - 54),
+              }}
+            >
+              <div className="font-mono font-bold text-white flex flex-wrap items-center gap-1.5">
+                <span>p.{hoveredVar.v.aa_change}</span>
+                <span className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold ${mechDirBadgeClass(hDir)}`}>
+                  {mechDirLabel(hDir)}
                 </span>
+                {hoveredVar.v.in_top_pocket && (
+                  <span className="rounded bg-teal-500/20 px-1.5 py-0.5 text-[9.5px] text-teal-300">
+                    TOP POCKET
+                  </span>
+                )}
+              </div>
+              <div className="mt-1 text-slate-100 font-mono font-bold">{hClin.primary}</div>
+              {hClin.detail && (
+                <div className="mt-0.5 text-[10.5px] text-slate-300 font-mono">{hClin.detail}</div>
               )}
+              {!isQuantitative && hClin.bayesDetail && (
+                <div className="mt-0.5 text-[10px] text-slate-400 font-mono">{hClin.bayesDetail}</div>
+              )}
+              <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 font-mono text-[10.5px]">
+                <span className="text-orange-300">
+                  RaSP ΔΔG: {hoveredVar.v.ddg !== null ? `${hoveredVar.v.ddg >= 0 ? '+' : ''}${hoveredVar.v.ddg.toFixed(2)} kcal/mol` : 'N/A'}
+                </span>
+                <span className="text-purple-300">
+                  ESM-1b: {hoveredVar.v.esm1b !== null ? hoveredVar.v.esm1b.toFixed(2) : 'N/A'}
+                </span>
+                <span className="text-slate-400">AM: {hoveredVar.v.am.toFixed(3)}</span>
+                <span className="text-cyan-300">
+                  AF: {hoveredVar.v.af !== null ? hoveredVar.v.af.toExponential(1) : 'N/A'}
+                </span>
+              </div>
             </div>
-            <div className="mt-0.5 text-slate-200 font-mono">{hoveredVar.v.label}</div>
-            <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 font-mono text-[10.5px]">
-              <span className="text-orange-300">
-                RaSP ΔΔG: {hoveredVar.v.ddg !== null ? `${hoveredVar.v.ddg >= 0 ? '+' : ''}${hoveredVar.v.ddg.toFixed(2)} kcal/mol` : 'N/A'}
-              </span>
-              <span className="text-purple-300">
-                ESM-1b: {hoveredVar.v.esm1b !== null ? hoveredVar.v.esm1b.toFixed(2) : 'N/A'}
-              </span>
-              <span className="text-slate-400">AM: {hoveredVar.v.am.toFixed(3)}</span>
-              <span className="text-cyan-300">
-                AF: {hoveredVar.v.af !== null ? hoveredVar.v.af.toExponential(1) : 'N/A'}
-              </span>
-            </div>
-          </div>
-        )}
+          )
+        })()}
 
         <div className="pointer-events-none absolute bottom-2.5 left-3 right-3 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-slate-300">
           <div className="flex flex-wrap items-center gap-3 rounded-lg bg-slate-950/88 border border-slate-800 px-3 py-1.5 backdrop-blur">
@@ -746,12 +1002,17 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
               <>
                 <span className="inline-flex items-center gap-1.5">
                   <span className={`h-2.5 w-2.5 rounded-full ${isQuantitative ? 'bg-emerald-400' : 'bg-rose-500'}`} />
-                  {isQuantitative ? 'Tall (+SD)' : 'Case Risk (+)'}
+                  {isQuantitative ? 'Taller (+cm)' : 'Risk (↑)'}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className={`h-2.5 w-2.5 rounded-full ${isQuantitative ? 'bg-rose-500' : 'bg-sky-400'}`} />
-                  {isQuantitative ? 'Short (−SD)' : 'Protective (−)'}
+                  {isQuantitative ? 'Shorter (−cm)' : 'Protect (↓)'}
                 </span>
+                {!isQuantitative && (
+                  <span className="inline-flex items-center gap-1.5 text-slate-400">
+                    <span className="h-2 w-2 rounded-full bg-slate-500" /> Neutral
+                  </span>
+                )}
               </>
             )}
             {colorMode === 'ddg' && (
@@ -792,7 +1053,7 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
         <div className="border-t border-slate-800/80 bg-[#080e1d] px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-1 mb-2">
             <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-cyan-400">
-              Driving Mutations ({isQuantitative ? 'm-sBGMR-RE β/Z' : 'm-sBBMR Case:Ctrl'} + RaSP ΔΔG &amp; ESM-1b LLR)
+              Driving Mutations ({isQuantitative ? 'm-sBGMR-RE cm / SD' : 'm-sBBMR Exact OR & Case:Ctrl'} + RaSP ΔΔG &amp; ESM-1b LLR)
             </span>
             {geom.topPocket && geom.topPocket.vol_A3 > 0 && (
               <span className="font-mono text-[10.5px] text-slate-400">
@@ -802,18 +1063,17 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
           </div>
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
             {geom.topDrivingVars.map((v, idx) => {
+              const dir = resolveMechDirection(v, isQuantitative)
+              const clin = formatMechClinical(v, isQuantitative)
               const isDestab = v.ddg !== null && v.ddg >= 2.0
               const isFuncGof = v.ddg !== null && v.ddg < 1.5 && v.esm1b !== null && v.esm1b <= -7.5
-              const chipTone = isDestab
-                ? 'border-orange-500/40 bg-orange-500/10 text-orange-100'
-                : isFuncGof
-                  ? 'border-purple-500/40 bg-purple-500/10 text-purple-100'
-                  : 'border-cyan-500/35 bg-cyan-500/10 text-cyan-100'
-              const statText = isQuantitative && v.beta !== undefined
-                ? `β=${v.beta >= 0 ? '+' : '−'}${Math.abs(v.beta).toFixed(2)} (Z=${v.direction >= 0 ? '+' : '−'}${v.magnitude.toFixed(1)})`
-                : v.y !== undefined && v.c !== undefined
-                  ? `${v.y}:${v.c} c:u`
-                  : v.label
+              const chipTone = dir === 'neutral'
+                ? 'border-slate-700/80 bg-slate-900/60 text-slate-300'
+                : isDestab
+                  ? 'border-orange-500/40 bg-orange-500/10 text-orange-100'
+                  : isFuncGof
+                    ? 'border-purple-500/40 bg-purple-500/10 text-purple-100'
+                    : 'border-cyan-500/35 bg-cyan-500/10 text-cyan-100'
               return (
                 <div
                   key={`${v.aa_change}-${idx}`}
@@ -821,8 +1081,16 @@ export const MechanisticProtein3DViewer: React.FC<Props> = ({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-white">p.{v.aa_change}</span>
-                    <span className="text-slate-200">{statText}</span>
+                    <span className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold ${mechDirBadgeClass(dir)}`}>
+                      {mechDirLabel(dir)}
+                    </span>
                   </div>
+                  <div className="text-[10.5px] font-semibold text-slate-100 truncate" title={clin.detail ? `${clin.primary} · ${clin.detail}` : clin.primary}>
+                    {clin.primary}
+                  </div>
+                  {clin.detail && (
+                    <div className="text-[9.5px] text-slate-300/85 truncate">{clin.detail}</div>
+                  )}
                   <div className="flex items-center justify-between gap-2 text-[9.5px] opacity-85">
                     <span>ΔΔG {v.ddg !== null ? `${v.ddg >= 0 ? '+' : ''}${v.ddg.toFixed(1)}` : '—'}</span>
                     <span>ESM {v.esm1b !== null ? v.esm1b.toFixed(1) : '—'}</span>
