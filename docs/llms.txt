@@ -4,7 +4,6 @@
 
 ## Canonical URLs
 - Interactive Web Portal: https://marivascruz.github.io/mechanistic-spatial-metaregression/
-- Compiled Research Manuscript (PDF): https://marivascruz.github.io/mechanistic-spatial-metaregression/docs/mechanistic_spatial_metaregression_manuscript.pdf
 - GitHub Repository: https://github.com/marivascruz/mechanistic-spatial-metaregression
 - Paper2Agent MCP Metadata: https://marivascruz.github.io/mechanistic-spatial-metaregression/paper2agent/metadata.json
 - Paper2Agent MCP Server (stdlib Python): https://raw.githubusercontent.com/marivascruz/mechanistic-spatial-metaregression/main/paper2agent/src/mechanistic_spatial_mcp.py

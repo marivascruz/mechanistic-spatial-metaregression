@@ -12,7 +12,6 @@
     ],
     "affiliation": "Department of Biomedical Data Science, Stanford University",
     "preprint_id": null,
-    "manuscript_pdf_url": "https://marivascruz.github.io/mechanistic-spatial-metaregression/docs/mechanistic_spatial_metaregression_manuscript.pdf",
     "portal_url": "https://marivascruz.github.io/mechanistic-spatial-metaregression/",
     "repository_url": "https://github.com/marivascruz/mechanistic-spatial-metaregression",
     "package_url": "https://github.com/marivascruz/mechanistic-spatial-metaregression"
@@ -74,7 +73,7 @@
       },
       {
         "uri": "paper://mechanistic-spatial-metaregression/manuscript-links",
-        "name": "Manuscript PDF, Portal, and Code Links",
+        "name": "Portal and Code Links",
         "mimeType": "application/json"
       }
     ],

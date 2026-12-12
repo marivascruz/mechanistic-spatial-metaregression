@@ -4,7 +4,6 @@ Zero-dependency Model Context Protocol (MCP) server for:
 **Mechanistic Three-Dimensional Spatial Bayesian Meta-Regression Disentangles Folding Stability, Functional Pockets, and Purifying Selection Across 1.1 Million Exomes**
 
 - Interactive Portal: https://marivascruz.github.io/mechanistic-spatial-metaregression/
-- Research Manuscript PDF: https://marivascruz.github.io/mechanistic-spatial-metaregression/docs/mechanistic_spatial_metaregression_manuscript.pdf
 - Repository: https://github.com/marivascruz/mechanistic-spatial-metaregression
 
 ## Quick Install (Claude Code / Cursor / Gemini CLI / Antigravity)

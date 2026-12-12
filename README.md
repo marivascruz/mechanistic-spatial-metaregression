@@ -5,7 +5,6 @@
 *Manuel A. Rivas — Rivas Lab, Department of Biomedical Data Science, Stanford University*
 
 - **Interactive 3D Portal & Video:** https://marivascruz.github.io/mechanistic-spatial-metaregression/
-- **Research Manuscript (PDF):** https://marivascruz.github.io/mechanistic-spatial-metaregression/docs/mechanistic_spatial_metaregression_manuscript.pdf
 - **Paper2Agent MCP Hub:** https://marivascruz.github.io/#paper2agent
 
 ## Overview

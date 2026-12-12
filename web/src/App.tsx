@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity,
   Atom,
-  BookOpen,
   Bot,
   Check,
   ChevronRight,
@@ -374,7 +373,6 @@ export default function App() {
             <a href="#viewer3d" className="hover:text-cyan-300 transition">3D Pockets</a>
             <a href="#atlas" className="hover:text-cyan-300 transition">GoF vs LoF Atlas</a>
             <a href="#figures" className="hover:text-cyan-300 transition">Figures</a>
-            <a href="#manuscript" className="hover:text-cyan-300 transition">Manuscript</a>
             <a href="#paper2agent" className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-cyan-200 hover:bg-cyan-500/20 transition">
               <Bot className="w-3.5 h-3.5" /> Paper2Agent
             </a>
@@ -413,9 +411,6 @@ export default function App() {
             </a>
             <a href="#video" className="inline-flex items-center gap-2 rounded-xl border border-purple-400/45 bg-purple-500/15 px-5 py-2.5 text-sm font-bold text-purple-100 hover:bg-purple-500/25 transition">
               <Film className="w-4 h-4" /> Watch 3Blue1Brown Explainer
-            </a>
-            <a href="./docs/mechanistic_spatial_metaregression_manuscript.pdf" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/90 px-5 py-2.5 text-sm font-bold text-slate-100 hover:border-slate-500 transition">
-              <BookOpen className="w-4 h-4" /> Research Manuscript PDF
             </a>
             <a href="#paper2agent" className="inline-flex items-center gap-2 rounded-xl border border-orange-400/40 bg-orange-500/10 px-4 py-2.5 text-sm font-bold text-orange-100 hover:bg-orange-500/20 transition">
               <Bot className="w-4 h-4" /> Paper2Agent MCP
@@ -1033,33 +1028,6 @@ export default function App() {
               </div>
             </button>
           ))}
-        </div>
-      </section>
-
-      {/* Section 6: Embedded Research Manuscript */}
-      <section id="manuscript" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 border-b border-slate-800/70">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-          <div>
-            <div className="font-mono text-xs font-bold uppercase tracking-wider text-emerald-400">Two-Column Research Manuscript</div>
-            <h2 className="mt-1 text-2xl sm:text-3xl font-extrabold text-white">
-              Full Scientific Writeup, Methods, Calibration Audits &amp; References
-            </h2>
-          </div>
-          <a
-            href="./docs/mechanistic_spatial_metaregression_manuscript.pdf"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-emerald-400 transition"
-          >
-            <Download className="w-4 h-4" /> Open / Download Full PDF
-          </a>
-        </div>
-        <div className="rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden shadow-2xl">
-          <iframe
-            title="Research Manuscript PDF"
-            src="./docs/mechanistic_spatial_metaregression_manuscript.pdf"
-            className="w-full h-[680px]"
-          />
         </div>
       </section>
 

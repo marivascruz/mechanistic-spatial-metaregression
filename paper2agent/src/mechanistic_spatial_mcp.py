@@ -27,7 +27,6 @@ PROTOCOL_VERSION = "2024-11-05"
 
 SITE_BASE_URL = "https://marivascruz.github.io/mechanistic-spatial-metaregression"
 REPO_URL = "https://github.com/marivascruz/mechanistic-spatial-metaregression"
-MANUSCRIPT_PDF_URL = f"{SITE_BASE_URL}/docs/mechanistic_spatial_metaregression_manuscript.pdf"
 
 LOCAL_DATA_CANDIDATES = [
     Path(os.environ.get("PAPER2AGENT_DATA_DIR", "")) if os.environ.get("PAPER2AGENT_DATA_DIR") else None,
@@ -87,7 +86,6 @@ def get_proteome_and_power_summary(trait: str = "all") -> Dict[str, Any]:
     return {
         "paper": "Mechanistic Three-Dimensional Spatial Bayesian Meta-Regression Disentangles Folding Stability, Functional Pockets, and Purifying Selection Across 1.1 Million Exomes",
         "portal_url": SITE_BASE_URL,
-        "manuscript_pdf": MANUSCRIPT_PDF_URL,
         "proteome_index": portal.get("proteome_index", {}),
         "biophysical_validation": portal.get("biophysical_validation", {}),
         "headline_totals": portal.get("headline_totals", {}),
@@ -425,12 +423,11 @@ RESOURCES: Dict[str, Dict[str, Any]] = {
         "loader": lambda: find_therapeutic_modality_targets("all", "all", 0.65, 50),
     },
     "paper://mechanistic-spatial-metaregression/manuscript-links": {
-        "name": "Manuscript PDF, Portal, and Code Links",
+        "name": "Portal and Code Links",
         "mimeType": "application/json",
-        "description": "Canonical URLs for the interactive portal, compiled manuscript PDF, and repository.",
+        "description": "Canonical URLs for the interactive portal and repository.",
         "loader": lambda: {
             "portal_url": SITE_BASE_URL,
-            "manuscript_pdf": MANUSCRIPT_PDF_URL,
             "repo_url": REPO_URL,
         },
     },
