@@ -1,0 +1,275 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[margin=0.75in,headheight=18pt,headsep=10pt,footskip=22pt]{geometry}
+\usepackage{mathpazo}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage[font=small,labelfont={bf,sf},labelsep=period,skip=5pt]{caption}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{lastpage}
+\usepackage[colorlinks=true,linkcolor=stanford,citecolor=tealaccent,urlcolor=tealaccent]{hyperref}
+
+\graphicspath{{../web/public/figures/}}
+
+% House Palette
+\definecolor{stanford}{HTML}{8C1515}
+\definecolor{slate}{HTML}{0F172A}
+\definecolor{tealaccent}{HTML}{0F766E}
+\definecolor{softbg}{HTML}{F8FAFC}
+\definecolor{bordergray}{HTML}{CBD5E1}
+\definecolor{muted}{HTML}{475569}
+
+% Typography & Section Formatting
+\titleformat{\section}{\sffamily\bfseries\large\color{slate}}{\color{stanford}\thesection}{0.6em}{}[\vspace{-4pt}\color{bordergray}\titlerule]
+\titleformat{\subsection}{\sffamily\bfseries\normalsize\color{tealaccent}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{9pt}{4.5pt}
+\titlespacing*{\subsection}{0pt}{6.5pt}{2.5pt}
+\setlength{\parskip}{3.2pt}
+\setlength{\parindent}{0pt}
+\setlist[itemize]{leftmargin=1.3em,itemsep=1.5pt,topsep=2pt,parsep=0pt}
+
+% Running Header & Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{muted}Mechanistic 3D Spatial Bayesian Meta-Regression Across 1.1M Exomes}
+\fancyhead[R]{\sffamily\footnotesize\color{stanford}\textbf{Technical Note} $\cdot$ Rivas Lab}
+\fancyfoot[L]{\sffamily\footnotesize\color{muted}\url{https://marivascruz.github.io/mechanistic-spatial-metaregression/}}
+\fancyfoot[R]{\sffamily\footnotesize\color{muted}Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{bordergray}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+% Compact Macros
+\newcommand{\gene}[1]{\textit{#1}}
+\newcommand{\ddg}{\Delta\Delta G}
+\newcommand{\lbf}{\log_{10}\mathrm{BF}}
+\newcommand{\lbfm}{\log_{10}\mathrm{BF}_{\mathrm{mech}}}
+\newcommand{\lbfv}{\log_{10}\mathrm{BF}_{\mathrm{v2}}}
+\newcommand{\lbfns}{\log_{10}\mathrm{BF}_{\mathrm{NS}}}
+\newcommand{\lbfc}{\log_{10}\mathrm{BF}_{\mathrm{cond}}}
+
+% Float tuning to keep tight 8-9 page layout with crisp full-width figures
+\renewcommand{\topfraction}{0.94}
+\renewcommand{\bottomfraction}{0.88}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+
+\begin{document}
+
+% =========================================================================
+% TITLE & HEADER BLOCK
+% =========================================================================
+\thispagestyle{empty}
+{\color{stanford}\rule{\linewidth}{2.2pt}}\vspace{5pt}
+
+{\sffamily\bfseries\footnotesize\color{stanford}TECHNICAL WRITEUP \quad $\cdot$ \quad RIVAS LAB AT STANFORD \quad $\cdot$ \quad DECEMBER 2026}\\[4pt]
+{\sffamily\bfseries\LARGE\color{slate} Mechanistic Three-Dimensional Spatial Bayesian Meta-Regression Disentangles Folding Stability, Functional Pockets, and Purifying Selection Across 1.1 Million Exomes}\\[6pt]
+{\sffamily\normalsize\color{slate}\textbf{Manuel A. Rivas}}\\[1.5pt]
+{\sffamily\small\color{muted}Department of Biomedical Data Science, Stanford University School of Medicine $\cdot$ Rivas Lab}\\[3pt]
+{\sffamily\footnotesize\color{muted}%
+\textbf{Interactive 3D Portal:} \href{https://marivascruz.github.io/mechanistic-spatial-metaregression/}{\texttt{marivascruz.github.io/mechanistic-spatial-metaregression}} \quad $\cdot$ \quad
+\textbf{Threshold:} $\lbfm > 3.0$\\[1pt]
+\textbf{Code:} \href{https://github.com/marivascruz/mechanistic-spatial-metaregression}{\texttt{github.com/marivascruz/mechanistic-spatial-metaregression}} \quad $\cdot$ \quad
+\textbf{Hub:} \href{https://marivascruz.github.io/#paper2agent}{\texttt{marivascruz.github.io/\#paper2agent}}}
+
+\vspace{6pt}
+\begin{tcolorbox}[colback=softbg,colframe=stanford,boxrule=0.6pt,leftrule=3pt,arc=2pt,top=5.5pt,bottom=5.5pt,left=8pt,right=8pt]
+{\sffamily\bfseries\small\color{stanford}Abstract}\\[2pt]
+\small
+Standard 3D spatial rare-variant tests detect where disease-causing mutations cluster on a protein structure, yet cannot separate variants that unfold the hydrophobic core (loss-of-function, LoF) from fold-preserving mutations that alter catalysis, ligand gating, or signaling (gain-of-function, GoF). We introduce \textbf{Mechanistic 3D Spatial Bayesian Meta-Regression} (\texttt{m-sBBMR} for case--control exomes and closed-form random-effects \texttt{m-sBGMR-RE} for quantitative traits), integrating proteome-wide \textbf{RaSP} thermodynamic folding stability ($\ddg$; 20,504 proteins, 215.5M substitutions), \textbf{ESM-1b} protein language model evolutionary scores (20,335 proteins, 215.7M substitutions; 20,245 shared canonical human proteins), and purifying-selection allele-frequency rarity across \textbf{9.85 million} complete exome missense variants and \textbf{1.1+ million} exomes (BipEx v2, Epi25, IBD/CD/UC, and Standing Height $N = 826{,}066$). Across 3.76M pathogenic missense variants, \textbf{64.1\%} are fold-preserving ($\ddg < 1.5$\,kcal/mol) versus \textbf{26.9\%} folding-destabilizing ($\ddg \ge 2.0$\,kcal/mol), establishing orthogonality between structural destabilization and evolutionary conservation ($\rho = +0.30$). Exact \textbf{chain-rule per-channel conditioning} locks in full-exome 3D coordinate-permutation calibration at \textbf{3 / 71,268 (0.0042\%)} conditional false positives at $\lbf > 3.0$ (0/18,035 Bipolar, 3/17,191 Epilepsy, 0/17,033 IBD, 0/19,009 Height). Strictly filtered at decisive $\lbfm > 3.0$, mechanistic 3D meta-regression yields \textbf{231} unique primary gene--trait hits (\textbf{+13} rescued vs.\ flat; \textbf{+7} newly rescued vs.\ baseline v2 spatial, plus ultra-rare \gene{SYNGAP1} in Epi25 $\mathrm{AF} \le 10^{-4}$), delivers large Bayes-factor gains on landmark genes (\gene{ZFAT} $+4.26$, \gene{IGF1R} $+3.62$, \gene{SHOX} $+3.46$, \gene{SLC2A1} $+2.41$, \gene{NPR2} $+2.35$), stratifies pockets directly into pharmacological chaperone versus direct inhibitor modalities, and exposes \textbf{52} zero-empty-pocket 3D spotlights with exact observed/Bayesian odds ratios via an interactive web portal and Paper2Agent MCP server.
+\end{tcolorbox}
+
+% =========================================================================
+% SECTION 1: OVERVIEW & MOTIVATION
+% =========================================================================
+\section{Overview and Motivation}
+
+While geometric 3D spatial meta-regression (\texttt{sBBMR}/\texttt{sBGMR-RE}, v2) rescues focal pocket signals missed by gene-wide burden tests, composite pathogenicity scores such as AlphaMissense conflate two biophysically opposite mechanisms: (1)~\emph{thermodynamic destabilization} of the folded core ($\ddg \ge 2.0$\,kcal/mol), causing misfolding, proteasomal clearance, and loss-of-function (LoF); and (2)~\emph{fold-preserving functional perturbation} ($\ddg < 1.5$\,kcal/mol with strong evolutionary constraint), altering active-site chemistry, regulatory latches, or allosteric activation (GoF/dominant-negative). Distinguishing these two regimes directly inside human genetic meta-regression is essential both for discovery power---because destabilizing and active-site alleles occupy distinct sub-cavities---and for translational drug-modality triage: destabilizing LoF cores call for pharmacological chaperones or folding stabilizers, whereas fold-preserving functional pockets call for direct small-molecule inhibitors or allosteric modulators.
+
+We built \textbf{Mechanistic 3D Spatial Bayesian Meta-Regression} (v3: \texttt{m-sBBMR} and \texttt{m-sBGMR-RE}) by fusing a wild-type-verified HDF5 biophysical atlas of 20,245 shared human proteins (RaSP $\ddg$ + ESM-1b log-likelihood ratios) with our 13-axis AlphaFold v6 cavity atlas and an exact Bayes chain-rule conditioning decomposition. All portal statistics, 3D structures, and modality counts are strictly filtered at decisive $\lbfm > 3.0$ with zero empty pockets and exact observed/1D Bayesian posterior odds ratios.
+
+% =========================================================================
+% SECTION 2: STATISTICAL & STRUCTURAL FORMULATION
+% =========================================================================
+\section{Statistical and Structural Formulation}
+
+\subsection{Proteome-Wide Biophysical Features and Four Mechanistic 3D Channels}
+
+RaSP AlphaFold human stability predictions (\texttt{UP000005640\_9606\_HUMAN\_v2}; 20,504 proteins, 11.34M residues) and ESM-1b human isoform log-likelihood ratios (20,335 proteins, 11.35M residues) were stream-indexed into a compact 1.06\,GB wild-type-verified HDF5 atlas (20,245 shared canonical UniProt proteins; multi-fragment overlaps resolved by highest local pLDDT). For each LD-pruned ($|r| \le 0.05$) protein-altering missense variant $i$ with AlphaMissense probability $\mathrm{AM}_i$, RaSP $\ddg_i$ (kcal/mol), ESM-1b $\mathrm{LLR}_i$, and pooled allele frequency $\mathrm{AF}_i$, we construct four bounded, biophysically interpretable features:
+\begin{align}
+x_{\ddg, i} &= \mathrm{clip}\!\big(\max(0,\,\ddg_i),\,0,\,6.0\big) / 1.5, \qquad
+x_{\mathrm{ESM}, i} = \mathrm{clip}\!\big(\max(0,\,-\mathrm{LLR}_i - 3.0),\,0,\,15.0\big) / 3.75, \label{eq:ddg_esm}\\
+g_{\mathrm{fold}}(\ddg_i) &= \sigma\!\left(\frac{1.5 - \ddg_i}{0.60}\right), \qquad x_{\mathrm{func}, i} = x_{\mathrm{ESM}, i}\,g_{\mathrm{fold}}(\ddg_i), \label{eq:gof}\\
+w_{\mathrm{rare}}(\mathrm{AF}_i) &= 0.5 + 0.5\,\mathrm{clip}\!\left(\log_{10}\frac{10^{-3}}{\max(\mathrm{AF}_i, 10^{-6})},\,0,\,3\right). \label{eq:rare}
+\end{align}
+The fold-preservation sigmoid gate $g_{\mathrm{fold}}(\ddg_i)$ equals $0.92$ at $\ddg = 0$, $0.50$ at $\ddg = 1.5$, and $0.03$ at $\ddg = 3.5$\,kcal/mol, cleanly isolating fold-preserving active-site/GoF variants from core destabilizing LoF alleles. Letting $x_{\mathrm{multi},i}$ be the mean of available $x_{\mathrm{AM},i} = -\ln(1 - \mathrm{clip}(\mathrm{AM}_i, 0.01, 0.99))$ and $x_{\mathrm{ESM},i}$, every AlphaFold v6 cavity or FPS anchor $k \in \{1,\dots,K_g\}$ with 3D Gaussian kernel $\psi_{i,k}^{\mathrm{3D}} = \exp(-d_{i,k}^2 / 2\sigma^2)$ is evaluated across six channels head-to-head: two v2 baselines (\texttt{v2\_AM}: $\psi_{i,k}^{\mathrm{3D}} x_{\mathrm{AM},i}$; \texttt{v2\_Raw}: $\psi_{i,k}^{\mathrm{3D}}$) and four mechanistic channels (\texttt{M1\_Stab\_ddG}: $\psi_{i,k}^{\mathrm{3D}} x_{\ddg,i}$; \texttt{M2\_Func\_GoF}: $\psi_{i,k}^{\mathrm{3D}} x_{\mathrm{func},i}$; \texttt{M3\_ESM1b}: $\psi_{i,k}^{\mathrm{3D}} x_{\mathrm{ESM},i}$; \texttt{M4\_Rare\_Multi}: $\psi_{i,k}^{\mathrm{3D}} x_{\mathrm{multi},i} w_{\mathrm{rare},i}$).
+
+\begin{figure}[t!]
+\centering
+\includegraphics[width=0.92\linewidth]{fig1_proteome_biophysical_architecture.png}
+\caption{\textbf{Proteome-wide biophysical architecture across 9.85M mapped exome missense variants and 20,245 shared human proteins.} (\textbf{A})~Joint density of RaSP $\ddg$ versus evolutionary deleteriousness ($-\mathrm{ESM\text{-}1b\ LLR}$), showing that among 3.76M pathogenic missense variants, 64.1\% are fold-preserving ($\ddg < 1.5$\,kcal/mol) while 26.9\% are folding-destabilizing ($\ddg \ge 2.0$\,kcal/mol). (\textbf{B})~Structural environment stratification: buried cores average $\ddg = 1.81$\,kcal/mol (34.3\% $\ge 2.0$) versus $1.23$ in pocket linings (21.1\%), $0.49$ on folded surfaces (4.7\%), and $0.23$ in disordered regions (1.9\%). (\textbf{C})~Purifying-selection gradient across allele frequency: destabilizing ($\ddg \ge 2$) share rises monotonically from 8.8\% ($3\times 10^{-4}$--$10^{-3}$) to 14.0\% ($\mathrm{AF} \le 10^{-5}$), mirroring $w_{\mathrm{rare}}$ (Eq.~\ref{eq:rare}). (\textbf{D})~Spearman correlation matrix confirming orthogonality between RaSP $\ddg$ and $-\mathrm{ESM\text{-}1b}$ ($\rho = +0.30$) and AlphaMissense ($\rho = +0.33$).}
+\label{fig:mech_biophys}
+\end{figure}
+
+\subsection{Exact Chain-Rule Per-Channel Conditioning in \texttt{m-sBBMR} and \texttt{m-sBGMR-RE}}
+
+For binary case--control cohorts (\texttt{m-sBBMR}), we retain the pseudocount-free Beta-Binomial likelihood with coverage-stratum empirical-Bayes offsets ($\kappa = 25$) and cohort/gene concentration $\phi_g$; for Standing Height (\texttt{m-sBGMR-RE}), we retain exact closed-form DerSimonian--Laird random-effects variance $\hat{\tau}_{\mathrm{var},g}^2$ and standardized residual Winsorization ($|z_{\mathrm{RE},i}| \le 3.5$). Crucially, if a protein carries a genuine gene-wide biophysical slope (e.g., globally elevated $\ddg$ or ultra-rare enrichment) distributed uniformly across 3D coordinates, testing $\psi_{i,k}^{\mathrm{3D}} x_{c,i}$ directly against the non-spatial baseline $M_7$ would leak global biophysical signal into the conditional 3D test under coordinate permutation. To guarantee exact 3D null calibration, each mechanistic channel $c \in \{\mathrm{M1},\mathrm{M2},\mathrm{M3},\mathrm{M4}\}$ is decomposed via Bayes' chain rule into an orthogonalized 1-d.f.\ global biophysical contrast above $M_7$ plus a pure conditional 3D spatial contrast conditioning on $\mathbf{X}_{\mathrm{base},c} = [\mathbf{X}_{M_7}, \tilde{\mathbf{x}}_c]$:
+\begin{equation}
+\ln\mathrm{BF}_{\mathrm{glob}, c \mid M_7} = \ln Z_{M_7 + x_c} - \ln Z_{M_7}, \qquad
+\ln\mathrm{BF}_{\mathrm{3D}, c \mid M_7 + x_c} = \ln\!\left(\frac{1}{K_g}\sum_{k=1}^{K_g}\frac{Z_{M_7 + x_c + \psi_k x_c}}{Z_{M_7 + x_c}}\right),
+\label{eq:chain1}
+\end{equation}
+\begin{equation}
+\ln\mathrm{BF}_{\mathrm{total}, c \mid M_7} = \ln\mathrm{BF}_{\mathrm{glob}, c \mid M_7} + \ln\mathrm{BF}_{\mathrm{3D}, c \mid M_7 + x_c},
+\label{eq:chain2}
+\end{equation}
+evaluated across prior scale grid $\tau \in \{0.20, 0.45, 0.90\}$ (exact closed form in \texttt{m-sBGMR-RE}; Schur-complement Laplace screening plus analytical digamma/trigamma Newton--Raphson refinement in \texttt{m-sBBMR}). Multiplicity across all six spatial channels is controlled by uniform Bayesian model averaging into $\lbfm$ and $\lbfc$, and mechanistic posterior contrasts $\Delta_{\mathrm{Func}-\mathrm{Stab}} = \lbf_{\mathrm{M2}} - \lbf_{\mathrm{M1}}$ deterministically stratify each gene into \emph{Folding-Destabilizing LoF Core}, \emph{Fold-Preserving Functional/GoF}, \emph{Ultra-Rare Selection-Amplified Hotspot}, or \emph{Mixed Structural + Functional Pocket}. Interactive disease variant cards display exact observed OR ($y \ge 1, c \ge 1$) and 1D Bayesian $\mathcal{N}(0, 1^2)$ posterior OR with honest three-way direction (\emph{risk}, \emph{protective}, \emph{neutral}) without Haldane pseudocounts.
+
+% =========================================================================
+% SECTION 3: CALIBRATION & PERMUTATION NULL AUDITS
+% =========================================================================
+\section{Full-Exome 3D Permutation Calibration and Head-to-Head Power Benchmark}
+
+Full-exome 3D coordinate-permutation null audits across \textbf{71,268} permuted genes verify that chain-rule conditioning (Eqs.~\ref{eq:chain1}--\ref{eq:chain2}) completely eliminates global-feature leakage (Table~\ref{tab:mech_null}, Fig.~\ref{fig:mech_null}A--D): conditional mechanistic 3D false positives at $\lbfc > 3.0$ equal \textbf{3 / 71,268 (0.0042\%)} overall---strictly \textbf{0 / 18,035} in Bipolar Disorder (P99 $+0.33$), \textbf{3 / 17,191} in Epilepsy (0.0175\%, P99 $+0.26$), \textbf{0 / 17,033} in IBD (P99 $+0.31$), and \textbf{0 / 19,009} in Standing Height (P99 $+0.45$, $\max = 2.03$).
+
+\begin{table}[t!]
+\centering
+\caption{\textbf{Full-exome 3D coordinate-permutation null calibration and head-to-head decisive ($\lbf > 3.0$) power benchmark.} Primary $\mathrm{AF} \le 10^{-3}$ scans sum to \textbf{231} unique 3D-mapped gene--trait hits (+13 rescued vs.\ flat; +7 newly rescued vs.\ v2 spatial). Epi25 ultra-rare $\mathrm{AF} \le 10^{-4}$ additionally rescues \gene{SYNGAP1} (v2 $2.77 \to$ v3 $3.34$).}
+\label{tab:mech_null}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+\textbf{Cohort ($\mathrm{AF} \le 10^{-3}$)} & \textbf{Perm.} & \textbf{Null P99} & \textbf{FP ($>3$)} & \textbf{FPR} & \textbf{Flat $>3$} & \textbf{v2 $>3$} & \textbf{v3 $>3$} & \textbf{vs.\ Flat} & \textbf{New vs.\ v2} \\
+\midrule
+Bipolar (BipEx v2) & 18,035 & $+0.33$ & 0 & 0.0000\% & 11 & 11 & \textbf{11} & 0 & 0 \\
+Epilepsy (Epi25) & 17,191 & $+0.26$ & 3 & 0.0175\% & 19 & 22 & \textbf{22} & +3 & +1 \\
+IBD / CD / UC & 17,033 & $+0.31$ & 0 & 0.0000\% & 16 & 16 & \textbf{21} & +5 & +5 \\
+Standing Height ($826\text{K}$) & 19,009 & $+0.45$ & 0 & 0.0000\% & 184 & 179 & \textbf{177} & +5 & +1 \\
+\midrule
+\textbf{Primary Total ($\mathrm{AF} \le 10^{-3}$)} & \textbf{71,268} & \textbf{---} & \textbf{3} & \textbf{0.0042\%} & \textbf{230} & \textbf{228} & \textbf{231} & \textbf{+13} & \textbf{+7} \\
+\emph{Sensitivity: Epi25 ($\mathrm{AF} \le 10^{-4}$)} & \emph{---} & \emph{---} & \emph{---} & \emph{---} & \emph{13} & \emph{13} & \emph{\textbf{14}} & \emph{+1} & \emph{+1 (\gene{SYNGAP1})} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t!]
+\centering
+\includegraphics[width=0.93\linewidth]{fig2_perm_null_and_power_benchmark.png}
+\caption{\textbf{Full-exome 3D permutation calibration (3/71,268 at $>3.0$) and decisive mechanistic power lift.} (\textbf{A}--\textbf{D})~Observed versus 3D coordinate-permuted conditional $\lbfc$ Q-Q plots across Bipolar (0/18,035), Epilepsy (3/17,191), IBD (0/17,033), and Standing Height (0/19,009), showing mechanistic v3 (colored) tightly matching v2 (gray) along the null identity line. (\textbf{E})~Case--control decisive discovery counts ($\lbf > 3.0$) comparing flat non-spatial, v2 spatial, and mechanistic v3 (IBD jumps $16 \to 21$, +5 newly rescued). (\textbf{F})~Mechanistic v3 versus v2 unified $\lbf$ across all four cohorts, highlighting newly rescued loci (\gene{UBE4B}, \gene{EPN2}, \gene{NDUFB10}, \gene{KLRD1}, \gene{SFT2D2}, \gene{SYNGAP1}, \gene{LILRA6}, \gene{PTP4A2}) and top Bayes-factor gainers (\gene{SLC2A1} $+2.41$).}
+\label{fig:mech_null}
+\end{figure}
+
+% =========================================================================
+% SECTION 4: EMPIRICAL RESULTS & BIOLOGICAL FINDINGS
+% =========================================================================
+\section{Empirical Results: Biophysical Disentanglement and Therapeutic Translation}
+
+Across the four primary $\mathrm{AF} \le 10^{-3}$ scans, \texttt{m-sBBMR} and \texttt{m-sBGMR-RE} identify \textbf{231} unique 3D-mapped decisive gene--trait hits ($\lbfm > 3.0$; 233 unique gene--trait entries in the combined catalog including ultra-rare \gene{SYNGAP1} and non-3D-mapped \gene{GNAS}, 249 total subgroup rows), rescuing \textbf{+13} loci missed by flat models (\gene{CAPN5}, \gene{LILRA6}, \gene{MIB2} in Epilepsy; \gene{EPN2}, \gene{KLRD1}, \gene{NDUFB10}, \gene{SFT2D2}, \gene{UBE4B} in IBD; \gene{ASH1L}, \gene{KMT2A}, \gene{NOG}, \gene{PCSK5}, \gene{UHRF1} in Standing Height) and \textbf{+7} loci newly rescued above baseline v2 spatial models (\gene{LILRA6}, \gene{EPN2}, \gene{KLRD1}, \gene{NDUFB10}, \gene{SFT2D2}, \gene{UBE4B}, \gene{PTP4A2}, plus \gene{SYNGAP1} at $\mathrm{AF} \le 10^{-4}$; Table~\ref{tab:mech_hits}). Moreover, mechanistic channels deliver substantial Bayes-factor boosts on established human disease genes, led by \gene{ZFAT} ($\Delta\lbf = +4.26$), \gene{IGF1R} ($+3.62$), \gene{SHOX} ($+3.46$), \gene{B4GALNT3} ($+2.84$), \gene{GHRH} ($+2.47$), \gene{SLC2A1} ($+2.41$), \gene{ADAMTS17} ($+2.40$), \gene{NPR2} ($+2.35$), and \gene{FBN1} ($+1.80$).
+
+\begin{table}[t!]
+\centering
+\caption{\textbf{Flagship mechanistic rescues ($\lbfm > 3.0$) and top Bayes-factor gainers across all four cohorts.} All values match \texttt{mechanistic\_portal\_data.json} verbatim.}
+\label{tab:mech_hits}
+\footnotesize
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}llrrrrrll@{}}
+\toprule
+\textbf{Trait (Grp)} & \textbf{Gene} & $\lbfns$ & $\lbfv$ & $\lbfm$ & $\Delta_{\mathrm{v3-v2}}$ & \textbf{Ch.} & \textbf{Mechanism Class} & \textbf{Therapeutic Modality} \\
+\midrule
+Height & \gene{ZFAT} & 64.47 & 65.77 & \textbf{70.03} & $+4.26$ & \texttt{M4} & Fold-Preserving GoF & Allosteric / PPI Modulator \\
+Height & \gene{NPR2} & 43.29 & 45.89 & \textbf{48.24} & $+2.35$ & \texttt{M4} & Destabilizing LoF Core & Pharmacological Chaperone \\
+Height & \gene{CRISPLD2} & 32.51 & 33.05 & \textbf{32.66} & $-0.40$ & \texttt{M2} & Fold-Preserving GoF & Direct Inhibitor / Allosteric \\
+Height & \gene{IGF1R} & 22.99 & 23.05 & \textbf{26.66} & $+3.62$ & \texttt{M4} & Ultra-Rare Hotspot & Prime Pocket Binder \\
+Height & \gene{SHOX} & 11.66 & 13.50 & \textbf{16.96} & $+3.46$ & \texttt{M4} & Ultra-Rare Hotspot & Domain-Targeted Biologic \\
+Height & \gene{PCSK5} & $-0.18$ & 6.39 & \textbf{6.12} & $-0.27$ & \texttt{M4} & Destabilizing LoF Core & Pharmacological Chaperone \\
+Height & \gene{ASH1L} & 1.41 & 4.93 & \textbf{4.37} & $-0.56$ & \texttt{v2} & Fold-Preserving GoF & Allosteric / PPI Modulator \\
+Height & \gene{PTP4A2}* & 3.06 & 2.99 & \textbf{3.08} & $+0.09$ & \texttt{v2} & Fold-Preserving GoF & Allosteric / PPI Modulator \\
+\midrule
+Epilepsy (GGE) & \gene{SLC2A1} & 8.80 & 8.85 & \textbf{11.26} & $+2.41$ & \texttt{M4} & Destabilizing LoF Core & Pharmacological Chaperone \\
+Epilepsy (DEE) & \gene{SYNGAP1}* & 2.75 & 2.77 & \textbf{3.34} & $+0.57$ & \texttt{M4} & Mixed Struct.\ + Func. & Structural / Interface Mod. \\
+Epilepsy (NAFE) & \gene{LILRA6}* & 2.96 & 2.97 & \textbf{3.04} & $+0.07$ & \texttt{v2} & Mixed Struct.\ + Func. & Dual Chaperone / Binder \\
+\midrule
+IBD (IBD) & \gene{NDUFB10}* & 2.52 & 2.46 & \textbf{3.19} & $+0.74$ & \texttt{M1} & Mixed Struct.\ + Func. & Structural / Interface Mod. \\
+IBD (UC) & \gene{EPN2}* & 2.76 & 2.94 & \textbf{3.14} & $+0.19$ & \texttt{M1} & Mixed Struct.\ + Func. & Structural / Interface Mod. \\
+IBD (UC) & \gene{UBE4B}* & 1.63 & 1.69 & \textbf{3.07} & $+1.38$ & \texttt{v2} & Mixed Struct.\ + Func. & Dual Chaperone / Binder \\
+IBD (CD) & \gene{SFT2D2}* & 2.88 & 3.00 & \textbf{3.02} & $+0.03$ & \texttt{v2} & Mixed Struct.\ + Func. & Structural / Interface Mod. \\
+IBD (CD) & \gene{KLRD1}* & 2.68 & 2.72 & \textbf{3.00} & $+0.29$ & \texttt{M2} & Mixed Struct.\ + Func. & Structural / Interface Mod. \\
+\midrule
+Bipolar (meta) & \gene{TLR1} & 3.10 & 3.29 & \textbf{3.56} & $+0.27$ & \texttt{M1} & Destabilizing LoF Core & Pharmacological Chaperone \\
+\bottomrule
+\multicolumn{9}{@{}l@{}}{\scriptsize *Newly rescued above $\lbf > 3.0$ relative to baseline v2 spatial (\gene{SYNGAP1} via Epi25 ultra-rare $\mathrm{AF} \le 10^{-4}$ scan).}
+\end{tabular}
+\end{table}
+
+\subsection{Unsupervised Disentanglement of Destabilizing LoF Cores vs.\ Fold-Preserving GoF Pockets}
+
+Across the 232 annotated mechanistic hits (Fig.~\ref{fig:mech_atlas}), unsupervised posterior contrast $\Delta_{\mathrm{Func}-\mathrm{Stab}}$ separates four distinct structural classes: \textbf{115} Mixed Structural + Functional Pockets, \textbf{52} Folding-Destabilizing LoF Cores (exemplified by \gene{ANGPTL2}, \gene{CRISPLD1}, \gene{SCUBE3}, \gene{NPR2}, \gene{SLC2A1}, \gene{SCN1A}, \gene{PCSK5}, and protective \gene{TLR1} in Bipolar), \textbf{34} Fold-Preserving Functional/GoF Pockets (including canonical activating/catalytic loci \gene{FGFR3}, \gene{PTPN11}, \gene{CRISPLD2}, \gene{TET1}, \gene{ASH1L}, and \gene{KMT2A}), and \textbf{31} Ultra-Rare Selection-Amplified Hotspots (including \gene{IGF1R}, \gene{SHOX}, \gene{FBN1}, \gene{ADAMTS17}, \gene{UHRF1}, and Bipolar \gene{SHANK1}).
+
+\begin{figure}[t!]
+\centering
+\includegraphics[width=0.87\linewidth]{fig3_gof_vs_lof_mechanistic_atlas.png}
+\caption{\textbf{Mechanistic atlas ($\lbfm > 3.0$) separating folding-destabilizing LoF cores from fold-preserving functional/GoF pockets.} (\textbf{A})~Mean driving-pocket RaSP $\ddg$ versus mechanistic contrast $\lbf_{\mathrm{M2}} - \lbf_{\mathrm{M1}}$ across all 233 decisive catalog hits, cleanly resolving destabilizing LoF cores (left: \gene{ANGPTL2}, \gene{CRISPLD1}, \gene{SCUBE3}, \gene{SLC2A1}, \gene{NPR2}, \gene{PCSK5}) from fold-preserving GoF/active pockets (right: \gene{CRISPLD2}, \gene{PTPN11}, \gene{FGFR3}, \gene{TET1}). (\textbf{B})~Dominant spatial channel attribution across all four cohorts (58\% of decisive hits are led by the four new mechanistic channels \texttt{M1}--\texttt{M4}). (\textbf{C})~Two-way thermodynamic posterior probabilities $P(\text{LoF Core})$ versus $P(\text{Func/GoF})$ across 14 landmark cross-cohort genes.}
+\label{fig:mech_atlas}
+\end{figure}
+
+\subsection{Case--Control and Quantitative 3D Mechanistic Spotlights}
+
+In \textbf{case--control disease exomes} (Fig.~\ref{fig:mech_cc}), \texttt{m-sBBMR} yields sharp variant-level mechanistic resolution across all \textbf{52} zero-empty-pocket 3D spotlights: Bipolar \gene{TLR1} ($\lbfv = 3.29 \to \lbfm = 3.56$) is driven by strongly destabilizing protective core variants (\texttt{V88G}, 0:15, Post.\ OR $0.22\times$, $\ddg = +3.63$\,kcal/mol; \texttt{I65S}, 2:14, OR $0.37\times$, $\ddg = +4.00$); Bipolar \gene{SHANK1} ($4.24$) concentrates ultra-rare fold-preserving case-only alleles (\texttt{P80L}, \texttt{P122L}, 2:0, Post.\ OR $2.5\times$, $\ddg = -0.47$, $\mathrm{ESM} < -10.3$); Epilepsy \gene{SLC2A1} surges $+2.41$ units ($8.85 \to 11.26$) via destabilizing glucose-channel pore mutations (\texttt{W412S} $\ddg = +6.2$, \texttt{F422I} $\ddg = +2.5$, \texttt{I417T} OR $12.2\times$ [2:1]); DEE \gene{SYNGAP1} is rescued at $\mathrm{AF} \le 10^{-4}$ ($2.77 \to 3.34$); and UC \gene{UBE4B} jumps $+1.38$ units ($1.69 \to 3.07$, $D_k = 0.81$).
+
+\begin{figure}[t!]
+\centering
+\includegraphics[width=0.86\linewidth]{fig4_case_control_3d_mechanistic_spotlights.png}
+\caption{\textbf{Case--control 3D mechanistic spotlights at $\lbfm > 3.0$ with exact observed/Bayesian ORs, RaSP $\ddg$, and zero empty pockets.} (\textbf{A})~Bipolar \gene{TLR1} (protective destabilizing LoF core, \texttt{V88G} $\ddg = +3.6$\,kcal/mol). (\textbf{B})~Bipolar \gene{SHANK1} (ultra-rare fold-preserving hotspot, $D_k = 0.83$, 10 active alleles). (\textbf{C})~Epilepsy DEE \gene{SYNGAP1} (newly rescued at $\mathrm{AF} \le 10^{-4}$, $2.77 \to 3.34$). (\textbf{D})~Epilepsy GGE \gene{SLC2A1} ($+2.41$ lift to $11.26$, 9 active pore mutations lining UniProt binding sites). (\textbf{E})~UC \gene{UBE4B} (newly rescued $+1.38$ to $3.07$, $D_k = 0.81$). (\textbf{F})~IBD \gene{IL10RA} ($\lbfm = 3.7$, \texttt{A85T} OR $3.5\times$ [8:14], \texttt{T84I} 2:0 Post.\ OR $3.5\times$).}
+\label{fig:mech_cc}
+\end{figure}
+
+In \textbf{Standing Height} (Fig.~\ref{fig:mech_height}), \texttt{m-sBGMR-RE} couples pocket-level $\ddg$ directly to quantitative effect sizes: destabilizing mutations ($\ddg \ge 2.0$\,kcal/mol) are overwhelmingly height-decreasing ($\beta < 0$), whereas fold-preserving alleles ($\ddg < 1.5$) span bidirectional height-increasing and height-decreasing perturbations (e.g., \gene{CRISPLD2} \texttt{Y338H} $+1.87$\,SD, $\ddg = +0.3$ vs.\ \texttt{V381A} $-1.94$\,SD, $\ddg = +2.1$).
+
+\begin{figure}[t!]
+\centering
+\includegraphics[width=0.88\linewidth]{fig5_standing_height_mechanistic_sbgmr.png}
+\caption{\textbf{Standing Height ($N = 826{,}066$ WES) mechanistic \texttt{m-sBGMR-RE} 3D spotlights, rescues, and $\ddg$--effect polarity.} (\textbf{A}--\textbf{C})~Zero-empty-pocket 3D spotlights for \gene{ASH1L} (100 active pocket alleles, fold-preserving functional), \gene{PCSK5} (68 alleles, destabilizing LoF core, $D_k = 0.75$), and \gene{CRISPLD2} (25 alleles, $D_k = 0.85$, illustrating opposite height effects between fold-preserving \texttt{Y338H} $+1.87$\,SD and destabilizing \texttt{V381A} $-1.94$\,SD). (\textbf{D})~Unified $\lbf$ comparison across rescued and top-gaining height loci. (\textbf{E})~Height effect $\beta$ (SD) versus RaSP $\ddg$ across decisive pocket alleles: destabilizing alleles ($\ddg \ge 2.0$, orange) are predominantly height-decreasing, whereas fold-preserving alleles ($\ddg < 1.5$, purple) drive bidirectional phenotypes.}
+\label{fig:mech_height}
+\end{figure}
+
+\FloatBarrier
+\subsection{Mechanistic Therapeutic Modality Roadmap}
+
+Intersecting pocket druggability ($D_k \ge 0.65$: 153 decisive pockets---119 Height, 16 Epilepsy, 10 IBD, 8 Bipolar) with thermodynamic contrast $\Delta_{\mathrm{Func}-\mathrm{Stab}}$ translates genetic discoveries directly into drug-discovery modalities (Fig.~\ref{fig:mech_mod}): \textbf{Direct Small-Molecule Inhibitors / Allosteric Modulators} for fold-preserving functional pockets (\gene{PTPN11}, \gene{CRISPLD2}, \gene{TET1}, \gene{FGFR3}), \textbf{Pharmacological Chaperones / Folding Stabilizers} for destabilizing LoF cores (\gene{NPR2}, \gene{SLC2A1}, \gene{ANGPTL2}, \gene{CRISPLD1}, \gene{PCSK5}, \gene{TLR1}), and \textbf{Dual Orthosteric / Rarity Binders} for mixed cavities (\gene{UBE4B}, \gene{SHANK1}).
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.90\linewidth]{fig6_therapeutic_modality_roadmap.png}
+\caption{\textbf{Therapeutic modality translation across decisive ($\lbfm > 3.0$) druggable pockets.} (\textbf{A})~AlphaFold v6 pocket druggability ($D_k$) versus mechanistic contrast $\Delta_{\mathrm{Func}-\mathrm{Stab}}$, partitioning druggable targets ($D_k \ge 0.65$) into Pharmacological Chaperone / Folding Stabilizer cavities (upper left: \gene{NPR2}, \gene{SLC2A1}, \gene{ANGPTL2}, \gene{CRISPLD1}, \gene{PCSK5}) versus Direct Small-Molecule Inhibitor / Allosteric Modulator cavities (upper right: \gene{PTPN11}, \gene{CRISPLD2}, \gene{TET1}). (\textbf{B})~Cohort-stratified modality breakdown across all 153 druggable decisive pockets ($D_k \ge 0.65$).}
+\label{fig:mech_mod}
+\end{figure}
+
+% =========================================================================
+% SECTION 5: PORTAL, SOFTWARE & PAPER2AGENT MCP ACCESS
+% =========================================================================
+\section{Interactive 3D Portal and Paper2Agent MCP Access}
+
+\begin{tcolorbox}[colback=softbg,colframe=tealaccent,boxrule=0.6pt,leftrule=3pt,arc=2pt,top=5pt,bottom=5pt,left=8pt,right=8pt]
+\small
+\begin{itemize}
+\item \textbf{Interactive 3D Mechanistic Portal:} \url{https://marivascruz.github.io/mechanistic-spatial-metaregression/} --- Interactive 3D pocket viewer across all \textbf{52} zero-empty-pocket spotlights with per-variant RaSP $\ddg$, ESM-1b LLR, AlphaMissense, and exact observed/Bayesian OR cards, searchable 231-hit primary catalog, therapeutic modality browser, and 1080p 3Blue1Brown-style explainer video.
+\item \textbf{Open-Source Code:} \url{https://github.com/marivascruz/mechanistic-spatial-metaregression} implementing HDF5 proteome indexing (\texttt{human\_proteome\_rasp\_esm1b.h5}), \texttt{m-sBBMR}, and exact closed-form \texttt{m-sBGMR-RE}.
+\item \textbf{Paper2Agent Zero-Dependency MCP Server:} \texttt{paper2agent/src/mechanistic\_spatial\_mcp.py} (JSON-RPC 2.0 over stdio; 7 tools: \texttt{get\_proteome\_and\_power\_summary}, \texttt{search\_mechanistic\_discoveries}, \texttt{inspect\_3d\_mechanistic\_protein}, \texttt{compare\_v2\_vs\_v3\_mechanistic}, \texttt{find\_therapeutic\_modality\_targets}, \texttt{compute\_mechanistic\_variant\_features}, \texttt{query\_permutation\_null\_calibration}; 4 resources; 3 prompts), registered in the Rivas Lab Paper2Agent Hub (\url{https://marivascruz.github.io/#paper2agent}).
+\end{itemize}
+\end{tcolorbox}
+
+\footnotesize\color{muted}
+\textbf{Ethics, Data Availability, and AI Transparency:} This study analyzed exclusively publicly available, de-identified summary-level exome statistics (BipEx v2, Epi25, IBD/CD/UC, Standing Height WES) and open-access protein databases (AlphaFold v6, AlphaMissense, RaSP, ESM-1b, UniProt, DrugBank, ChEMBL v34). Published deep-learning models served strictly as fixed deterministic input annotations without retraining; an agentic coding assistant assisted software engineering, HDF5 indexing, computational execution, visualization, and \LaTeX\ drafting under full direction and scientific verification by the author (M.A.R.). All statistics were computed deterministically from public data; the author declares no competing interests.
+
+\end{document}

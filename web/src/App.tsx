@@ -8,6 +8,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FileText,
   Film,
   Filter,
   Flame,
@@ -402,6 +403,14 @@ export default function App() {
             <a href="#viewer3d" className="hover:text-cyan-300 transition">3D Pockets</a>
             <a href="#atlas" className="hover:text-cyan-300 transition">GoF vs LoF Atlas</a>
             <a href="#figures" className="hover:text-cyan-300 transition">Figures</a>
+            <a
+              href="./paper/mechanistic_spatial_technical_writeup.pdf"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-1 text-emerald-200 hover:bg-emerald-500/25 transition"
+            >
+              <FileText className="w-3.5 h-3.5" /> Technical PDF
+            </a>
             <a href="#paper2agent" className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-cyan-200 hover:bg-cyan-500/20 transition">
               <Bot className="w-3.5 h-3.5" /> Paper2Agent
             </a>
@@ -440,6 +449,14 @@ export default function App() {
             </a>
             <a href="#video" className="inline-flex items-center gap-2 rounded-xl border border-purple-400/45 bg-purple-500/15 px-5 py-2.5 text-sm font-bold text-purple-100 hover:bg-purple-500/25 transition">
               <Film className="w-4 h-4" /> Watch 3Blue1Brown Explainer
+            </a>
+            <a
+              href="./paper/mechanistic_spatial_technical_writeup.pdf"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-5 py-2.5 text-sm font-bold text-emerald-100 hover:bg-emerald-500/25 transition"
+            >
+              <FileText className="w-4 h-4" /> Technical PDF
             </a>
             <a href="#paper2agent" className="inline-flex items-center gap-2 rounded-xl border border-orange-400/40 bg-orange-500/10 px-4 py-2.5 text-sm font-bold text-orange-100 hover:bg-orange-500/20 transition">
               <Bot className="w-4 h-4" /> Paper2Agent MCP

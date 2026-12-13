@@ -1,9 +1,10 @@
 # Mechanistic 3D Spatial Bayesian Meta-Regression (Rivas Lab @ Stanford)
 
-> Proteome-wide mechanistic 3D spatial Bayesian meta-regression (`m-sBBMR` and `m-sBGMR-RE`) integrating RaSP thermodynamic folding stability (ddG), fold-preserving ESM-1b protein language model scores, and ancillary purifying-selection allele-frequency rarity across 20,245 human proteins and 1.1+ million exomes (Bipolar Disorder, Epilepsy, IBD, and Standing Height).
+> Proteome-wide mechanistic 3D spatial Bayesian meta-regression (`m-sBBMR` and `m-sBGMR-RE`) integrating RaSP thermodynamic folding stability (ddG), fold-preserving ESM-1b protein language model scores, and ancillary purifying-selection allele-frequency rarity across 20,245 human proteins and 1.1+ million exomes (strictly filtered to decisive log10 BF > 3: 231 unique primary hits, 52 zero-empty-pocket 3D spotlights, 3 / 71,268 conditional 3D permutation FPR).
 
 ## Canonical URLs
 - Interactive Web Portal: https://marivascruz.github.io/mechanistic-spatial-metaregression/
+- Technical Writeup (PDF): https://marivascruz.github.io/mechanistic-spatial-metaregression/paper/mechanistic_spatial_technical_writeup.pdf
 - GitHub Repository: https://github.com/marivascruz/mechanistic-spatial-metaregression
 - Paper2Agent MCP Metadata: https://marivascruz.github.io/mechanistic-spatial-metaregression/paper2agent/metadata.json
 - Paper2Agent MCP Server (stdlib Python): https://raw.githubusercontent.com/marivascruz/mechanistic-spatial-metaregression/main/paper2agent/src/mechanistic_spatial_mcp.py
